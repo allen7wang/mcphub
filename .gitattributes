@@ -1,3 +1,0 @@
-# Shell scripts must keep LF endings: the image COPYs entrypoint.sh and execs it,
-# and a CRLF shebang makes the kernel look for an interpreter that does not exist.
-*.sh text eol=lf

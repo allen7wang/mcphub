@@ -1,0 +1,2 @@
+import{r}from"./index-BSQKU4dH.js";const n=()=>r(),a=async e=>{try{if(navigator.clipboard&&window.isSecureContext)return await navigator.clipboard.writeText(e),!0}catch{}try{const t=document.createElement("textarea");t.value=e,t.style.position="fixed",t.style.left="-9999px",document.body.appendChild(t),t.focus(),t.select();const o=document.execCommand("copy");return document.body.removeChild(t),o}catch{return!1}};export{a as c,n as u};
+//# sourceMappingURL=clipboard-CndamLxj.js.map
