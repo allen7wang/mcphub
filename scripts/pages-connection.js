@@ -8,7 +8,12 @@
   const base = new URL('./', script.src).pathname;
   const key = 'pages-service:' + base;
   let server = '';
-  try { server = localStorage.getItem(key) || ''; } catch {}
+  try {
+    server = localStorage.getItem(key) || '';
+  } catch {
+    // Storage can be blocked (private browsing, sandboxed frames): ask for the service again.
+    server = '';
+  }
   const normalize = value => {
     const url = new URL(value);
     if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw Error('请填写不带账号、参数或密钥的 HTTPS 服务地址。');
