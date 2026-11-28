@@ -1,3 +1,4 @@
+import { getToolPolicy } from './toolPolicyService.js';
 /**
  * Smart Routing Service
  *
@@ -25,6 +26,10 @@ import { canServeToolRequests } from '../utils/serverAvailability.js';
 import { getNameSeparator } from '../config/index.js';
 import { logger } from '../utils/logger.js';
 import { applyHiddenParams, findToolConfig } from '../utils/toolConfig.js';
+import { STAGING_TOOL_DEFINITIONS } from './fileStaging/tools.js';
+import { buildCodeModeMetaTools } from './codeMode/codeModeService.js';
+import { generateToolTypeScriptSignature } from './codeMode/tsSignature.js';
+import { normalizeCodeModeConfig, type ResolvedCodeModeConfig } from './codeMode/types.js';
 
 // Reference to serverInfos from mcpService - will be set via init
 let serverInfosRef: ServerInfo[] = [];
@@ -220,6 +225,7 @@ export const buildSmartRoutingMetaTools = (
   serversList: string,
   progressiveDisclosure: boolean,
   fullSchemaTopN?: number,
+  codeMode?: ResolvedCodeModeConfig,
 ): any[] => {
   const tools: any[] = [];
 
@@ -372,6 +378,10 @@ Available servers: ${serversList}`,
     );
   }
 
+  if (codeMode?.enabled) {
+    tools.push(...buildCodeModeMetaTools(codeMode, scopeDescription, serversList));
+  }
+
   return tools;
 };
 
@@ -387,7 +397,10 @@ Available servers: ${serversList}`,
  * available.
  */
 const getAvailableServers = async (targetGroup: string | undefined): Promise<ServerInfo[]> => {
-  const servers = getServerInfos().filter(canServeToolRequests);
+  const policy = await getToolPolicy(targetGroup);
+  const servers = getServerInfos()
+    .filter(canServeToolRequests)
+    .filter((server) => policy.authorize(server.name, undefined, true).decision === 'allow');
   if (!targetGroup) {
     return servers;
   }
@@ -451,6 +464,7 @@ export const getSmartRoutingMetaToolDefinitions = async (
     serversList,
     progressiveDisclosure,
     smartRoutingConfig.fullSchemaTopN,
+    normalizeCodeModeConfig(smartRoutingConfig.codeMode),
   );
 };
 
@@ -475,6 +489,7 @@ export const getSmartRoutingTools = async (
       serversList,
       progressiveDisclosure,
       smartRoutingConfig.fullSchemaTopN,
+      normalizeCodeModeConfig(smartRoutingConfig.codeMode),
     ),
   };
 };
@@ -539,8 +554,27 @@ export const handleSearchToolsRequest = async (
     );
   }
 
+  const policy = await getToolPolicy(group);
+  let allowedToolIds: string[] | undefined;
+  if (policy.active) {
+    allowedToolIds = [];
+    for (const server of availableServers) {
+      const configured = await filterToolsByConfigFn(
+        server.name,
+        server.tools.filter((tool) => !isAppOnlyTool(tool)),
+      );
+      const selected = await filterToolsByGroupFn(targetGroup, server.name, configured);
+      allowedToolIds.push(
+        ...policy.filterTools(server.name, selected).map((tool) => `${server.name}:${tool.name}`),
+      );
+    }
+  }
   const searchResults =
-    servers.length > 0 ? await searchToolsByVector(query, limitNum, thresholdNum, servers) : [];
+    servers.length === 0 || allowedToolIds?.length === 0
+      ? []
+      : allowedToolIds
+        ? await searchToolsByVector(query, limitNum, thresholdNum, servers, allowedToolIds)
+        : await searchToolsByVector(query, limitNum, thresholdNum, servers);
   logger.log(`Search results: ${JSON.stringify(searchResults)}`);
 
   // Find actual tool information from serverInfos by serverName and toolName
@@ -715,6 +749,32 @@ export const handleDescribeToolRequest = async (
     throw new Error('toolName parameter is required and must be a string');
   }
 
+  // Hub built-ins are not in the vector index: describe them from their static
+  // definition instead of reporting "not found" (#1056 PR3). The envelope must
+  // match the ordinary path or MCP clients cannot read the answer.
+  const builtin = STAGING_TOOL_DEFINITIONS.find((tool) => tool.name === toolName);
+  if (builtin) {
+    return {
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify({
+            tool: {
+              name: builtin.name,
+              title: builtin.title,
+              description: builtin.description,
+              inputSchema: builtin.inputSchema,
+              server: 'mcphub',
+            },
+            metadata: {
+              message: `Full schema for hub tool '${builtin.name}'. Call it directly by name; it is not reachable through call_tool.`,
+            },
+          }),
+        },
+      ],
+    };
+  }
+
   logger.log(`Handling describe_tool request for: ${toolName}`);
 
   // Determine group filtering
@@ -760,15 +820,27 @@ export const handleDescribeToolRequest = async (
     );
 
     // Return the full definition, with the same fields as a search_tools hit
-    const { toolDefinitionFields } = await getSmartRoutingConfig();
+    const smartRoutingConfig = await getSmartRoutingConfig();
+    const { toolDefinitionFields } = smartRoutingConfig;
+    const codeModeEnabled = normalizeCodeModeConfig(smartRoutingConfig.codeMode).enabled;
+    const projectedName = projectNameForGroup(tool.name, serverInfo.name, serverConfigsByName);
+    const modelFacingTool = buildModelFacingTool(
+      applyHiddenParams(tool, toolConfig),
+      toolConfig?.description || tool.description,
+      getExposedServerName(serverInfo.name, serverConfigsByName.get(serverInfo.name)),
+      toolDefinitionFields ?? DEFAULT_TOOL_DEFINITION_FIELDS,
+    );
     const toolInfo = {
-      ...buildModelFacingTool(
-        applyHiddenParams(tool, toolConfig),
-        toolConfig?.description || tool.description,
-        getExposedServerName(serverInfo.name, serverConfigsByName.get(serverInfo.name)),
-        toolDefinitionFields ?? DEFAULT_TOOL_DEFINITION_FIELDS,
-      ),
-      name: projectNameForGroup(tool.name, serverInfo.name, serverConfigsByName),
+      ...modelFacingTool,
+      name: projectedName,
+      ...(codeModeEnabled
+        ? {
+            typescriptSignature: generateToolTypeScriptSignature(
+              projectedName,
+              modelFacingTool.inputSchema,
+            ),
+          }
+        : {}),
     };
 
     return {

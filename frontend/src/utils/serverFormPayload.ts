@@ -1,4 +1,5 @@
 import type { EnvVar, ServerConfig, ServerFormData } from '../types';
+import { normalizeTags } from './serverTags';
 
 type ServerType = NonNullable<ServerConfig['type']>;
 
@@ -106,7 +107,11 @@ const buildOAuthConfig = (
       nextOAuth.scopes = parsedScopes;
     }
   }
-  if (accessToken && oauth.identityMode !== 'personal') nextOAuth.accessToken = accessToken;
+  if (accessToken && oauth.identityMode !== 'personal') {
+    nextOAuth.accessToken = accessToken;
+    if (oauth.accessTokenExpiresAt !== undefined)
+      nextOAuth.accessTokenExpiresAt = oauth.accessTokenExpiresAt;
+  }
   if (refreshToken && oauth.identityMode !== 'personal') nextOAuth.refreshToken = refreshToken;
   if (authorizationEndpoint) nextOAuth.authorizationEndpoint = authorizationEndpoint;
   if (tokenEndpoint) nextOAuth.tokenEndpoint = tokenEndpoint;
@@ -121,6 +126,7 @@ const buildOAuthConfig = (
   // declared once on `ServerFormData['oauth']` (frontend/src/types/index.ts),
   // so they can be read directly here; a key is only emitted when the form
   // actually carries it.
+  if (oauth.authorizationRelay) nextOAuth.authorizationRelay = oauth.authorizationRelay;
   if (oauth.authorizationServerMetadata) {
     nextOAuth.authorizationServerMetadata = oauth.authorizationServerMetadata;
   }
@@ -164,7 +170,11 @@ const buildOpenApiConfig = (formData: ServerFormData): NonNullable<ServerConfig[
     }
   }
 
-  if (formData.openapi?.securityType && formData.openapi.securityType !== 'none') {
+  if (
+    formData.oauth?.identityMode !== 'personal' &&
+    formData.openapi?.securityType &&
+    formData.openapi.securityType !== 'none'
+  ) {
     openapi.security = {
       type: formData.openapi.securityType,
       ...(formData.openapi.securityType === 'apiKey' && {
@@ -251,8 +261,17 @@ export const buildServerPayload = ({
   const config: Partial<ServerConfig> = {
     type: serverType,
     description,
+    tags: normalizeTags(formData.tags),
+    // Optional metadata links (#1495). The backend validates the URL shape, so an
+    // empty field is sent as undefined to clear a previously stored link.
+    repositoryUrl: formData.repositoryUrl?.trim() || undefined,
+    documentationUrl: formData.documentationUrl?.trim() || undefined,
     options,
     visibility: formData.visibility ?? 'private',
+    sharedWithUserGroups:
+      formData.visibility === 'group'
+        ? normalizeSharedUsers(formData.sharedWithUserGroups)
+        : undefined,
     sharedWithUsers:
       formData.visibility === 'group' ? normalizeSharedUsers(formData.sharedWithUsers) : undefined,
     credentialTemplate: formData.credentialTemplate?.map((slot) => ({
@@ -275,11 +294,18 @@ export const buildServerPayload = ({
     // Round-trip the stored proxychains config (no in-form editor) so an edit
     // of any other field does not drop it and force an avoidable reload.
     proxy: formData.proxy,
+    // Per-tool file staging and the server staging declaration (#1056) have no
+    // in-form editors in PR1 either; dropping them here would silently disable
+    // staging for every server edited in the dashboard.
+    tools: formData.tools,
+    staging: formData.staging,
   };
 
   if (serverType === 'openapi') {
     config.headers = headers;
     config.openapi = buildOpenApiConfig(formData);
+    if (formData.oauth?.identityMode === 'personal')
+      config.oauth = buildOAuthConfig(formData.oauth);
   } else if (serverType === 'sse' || serverType === 'streamable-http') {
     const keepAliveEnabled = formData.keepAlive?.enabled === true;
 

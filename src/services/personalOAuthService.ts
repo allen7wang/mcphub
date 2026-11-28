@@ -1,3 +1,5 @@
+import { validateAuthorizationRelay } from '../utils/oauthServerMetadata.js';
+import { withLockConnection, withReplicaLock } from './replicaLock.js';
 import { expandServerConfig } from './serverConfigEnvironment.js';
 import type { FetchLike } from '../utils/ssrf.js';
 import { getCredentialBindingDao, getServerDao, getUserDao } from '../dao/DaoFactory.js';
@@ -12,10 +14,12 @@ import type { ServerConfig } from '../types/index.js';
 import type { OAuthSettingsContext, ServerConfigWithOAuth } from './oauthSettingsStore.js';
 
 type OAuth = NonNullable<ServerConfig['oauth']>;
+export const PERSONAL_OAUTH_FLOW_TTL_MS = 600_000;
 export const hasPersonalOAuth = (config?: ServerConfig): boolean =>
   config?.oauth?.identityMode === 'personal';
 export const personalOAuthContexts = new WeakMap<ServerConfig, PersonalOAuthContext>();
 const queues = new Map<string, Promise<unknown>>();
+const renewals = new Map<string, Promise<PersonalOAuthContext>>();
 const serialize = async <T>(key: string, action: () => Promise<T>): Promise<T> => {
   const previous = queues.get(key) || Promise.resolve();
   const next = previous.catch(() => undefined).then(action);
@@ -26,14 +30,45 @@ const serialize = async <T>(key: string, action: () => Promise<T>): Promise<T> =
     if (queues.get(key) === next) queues.delete(key);
   }
 };
+const personalOAuthLockScope = (serverName: string, username: string) =>
+  JSON.stringify(['oauth', serverName, username]);
+/**
+ * Serialize one user's binding of a server across replicas. The action runs in the caller's
+ * context; its binding reads and writes go through bindingStore.
+ */
 export const withPersonalOAuthLock = <T>(
   serverName: string,
   username: string,
   action: () => Promise<T>,
-): Promise<T> => serialize(JSON.stringify([serverName, username]), action);
+): Promise<T> => {
+  const scope = personalOAuthLockScope(serverName, username);
+  return withReplicaLock(scope, () => serialize(JSON.stringify([serverName, username]), action));
+};
+/**
+ * Binding access for one user and server. While their replica lock is held, it runs on the
+ * lock connection (withLockConnection): reads see the latest committed state, and writes are
+ * committed at once, so a refreshed grant survives the rollback of the request that triggered
+ * it. Otherwise it runs in the caller's context.
+ */
+const bindingStore = (serverName: string, username: string) => {
+  const onLock = <T>(work: () => Promise<T>, commit = false) =>
+    withLockConnection(personalOAuthLockScope(serverName, username), work, { commit });
+  const dao = () => getCredentialBindingDao();
+  return {
+    get: () => onLock(() => dao().get(serverName, username)),
+    compareAndSave: (...args: Parameters<ReturnType<typeof dao>['compareAndSave']>) =>
+      onLock(() => dao().compareAndSave(...args), true),
+    save: (...args: Parameters<ReturnType<typeof dao>['save']>) =>
+      onLock(() => dao().save(...args), true),
+  };
+};
+const readBinding = (serverName: string, username: string) =>
+  bindingStore(serverName, username).get();
+
+export class PersonalAuthorizationRequiredError extends CredentialBindingError {}
 
 export const personalAuthorizationRequired = (name: string) =>
-  new CredentialBindingError(
+  new PersonalAuthorizationRequiredError(
     `Personal authorization required for '${name}'. Connect in Dashboard → Servers.`,
   );
 
@@ -48,6 +83,7 @@ export const personalAuthorizationRequired = (name: string) =>
 const declarationOAuth = (oauth?: OAuth): OAuth => {
   const {
     accessToken: _,
+    accessTokenExpiresAt: _expiry,
     refreshToken: __,
     pendingAuthorization: ___,
     ...declaration
@@ -67,8 +103,7 @@ const canonicalJson = (value: unknown): string => {
     const entries = Object.keys(value as Record<string, unknown>)
       .sort()
       .map(
-        (key) =>
-          `${JSON.stringify(key)}:${canonicalJson((value as Record<string, unknown>)[key])}`,
+        (key) => `${JSON.stringify(key)}:${canonicalJson((value as Record<string, unknown>)[key])}`,
       );
     return `{${entries.join(',')}}`;
   }
@@ -76,7 +111,11 @@ const canonicalJson = (value: unknown): string => {
 };
 const fingerprint = (expanded: ServerConfig): string =>
   // URL-only MCP declarations use SSE; dashboard saves make that default explicit.
-  canonicalJson([expanded.type ?? 'sse', expanded.url, declarationOAuth(expanded.oauth)]);
+  canonicalJson([
+    expanded.type ?? 'sse',
+    expanded.type === 'openapi' ? [expanded.openapi?.url, expanded.openapi?.schema] : expanded.url,
+    declarationOAuth(expanded.oauth),
+  ]);
 // Bindings persisted before #1362 stored the whole declaration:
 // JSON.stringify([declaration, expanded.url, expanded.oauth]). Normalize such a stored
 // value to the current destination-only format so an upgrade does not orphan every
@@ -126,13 +165,11 @@ export class PersonalOAuthContext {
   }
   static async load(serverName: string, username: string, definition: ServerConfig) {
     const expanded = await expandServerConfig(definition);
-    const context = new PersonalOAuthContext(
-      serverName,
-      username,
-      expanded,
-      fingerprint(expanded),
-    );
-    const binding = await getCredentialBindingDao().get(serverName, username);
+    const context = new PersonalOAuthContext(serverName, username, expanded, fingerprint(expanded));
+    // Under the user's lock, the latest committed binding (a callback reloading the grant it
+    // just saved); otherwise the caller's view, a request snapshot included: a binding made
+    // stale by a later rotation is rejected under the lock before its token is redeemed.
+    const binding = await readBinding(serverName, username);
     if (binding) {
       const values = await decryptCredentialValues(binding);
       const legacy = normalizeLegacyDeclaration(values.oauthDeclaration || '');
@@ -145,6 +182,7 @@ export class PersonalOAuthContext {
       }
       context.revision = binding.encryptedValues;
     }
+    validateAuthorizationRelay(context.config.oauth);
     personalOAuthContexts.set(context.config, context);
     return context;
   }
@@ -186,7 +224,9 @@ export class PersonalOAuthContext {
   }
   get authorizationUrl(): string | undefined {
     const pending = this.config.oauth.pendingAuthorization;
-    return pending?.state && pending.createdAt && Date.now() - pending.createdAt < 600_000
+    return pending?.state &&
+      pending.createdAt &&
+      Date.now() - pending.createdAt < PERSONAL_OAUTH_FLOW_TTL_MS
       ? pending.authorizationUrl
       : undefined;
   }
@@ -211,8 +251,8 @@ export class PersonalOAuthContext {
   async mutate(mutator: (context: OAuthSettingsContext) => void): Promise<ServerConfigWithOAuth> {
     return withPersonalOAuthLock(this.serverName, this.username, async () => {
       await this.assertCurrent();
-      const dao = getCredentialBindingDao();
-      const current = await dao.get(this.serverName, this.username);
+      const dao = bindingStore(this.serverName, this.username);
+      const current = await dao.get();
       if (current?.encryptedValues !== this.revision)
         throw new CredentialBindingError('Personal authorization changed; reconnect');
       const config = structuredClone(this.config);
@@ -254,12 +294,17 @@ export class PersonalOAuthContext {
     _name: string,
     tokens: {
       accessToken: string;
+      accessTokenExpiresAt?: number | null;
       refreshToken?: string | null;
       clearPendingAuthorization?: boolean;
     },
   ) {
     const saved = await this.mutate(({ oauth }) => {
       oauth.accessToken = tokens.accessToken;
+      if (tokens.accessTokenExpiresAt !== undefined) {
+        if (tokens.accessTokenExpiresAt === null) delete oauth.accessTokenExpiresAt;
+        else oauth.accessTokenExpiresAt = tokens.accessTokenExpiresAt;
+      }
       if (tokens.refreshToken !== undefined) oauth.refreshToken = tokens.refreshToken || undefined;
       const metadata = oauth.pendingAuthorization?.discoveryState?.authorizationServerMetadata;
       if (
@@ -273,22 +318,65 @@ export class PersonalOAuthContext {
     this.refresh = undefined;
     return saved;
   }
+  async renewTokens(action: () => Promise<void>): Promise<void> {
+    const key = JSON.stringify([this.serverName, this.username, this.revision]);
+    let renewal = renewals.get(key);
+    if (!renewal) {
+      renewal = (async () => {
+        await this.assertCurrent();
+        if ((await readBinding(this.serverName, this.username))?.encryptedValues !== this.revision)
+          throw new CredentialBindingError('Personal authorization changed; reconnect');
+        await action();
+        return this;
+      })();
+      renewals.set(key, renewal);
+    }
+    try {
+      const renewed = await renewal;
+      await this.assertCurrent();
+      if ((await readBinding(this.serverName, this.username))?.encryptedValues !== renewed.revision)
+        throw new CredentialBindingError('Personal authorization changed; reconnect');
+      this.revision = renewed.revision;
+      this.config = renewed.config;
+      personalOAuthContexts.set(this.config, this);
+    } finally {
+      if (renewals.get(key) === renewal) renewals.delete(key);
+    }
+  }
   updatePendingAuthorization(
     _name: string,
     pending: Partial<NonNullable<OAuth['pendingAuthorization']>>,
   ) {
     return this.mutate(({ oauth }) => {
+      const existing = oauth.pendingAuthorization;
+      // Mirror oauthSettingsStore.updatePendingAuthorization: the verifier and
+      // any client sign-in continuation are bound to their state (drop stale
+      // ones on state change) and the flow TTL only refreshes when the state
+      // actually changes.
+      const stateChanged = pending.state !== undefined && pending.state !== existing?.state;
       oauth.pendingAuthorization = {
-        ...oauth.pendingAuthorization,
+        ...existing,
         ...pending,
-        createdAt: pending.createdAt ?? Date.now(),
+        codeVerifier: pending.codeVerifier ?? (stateChanged ? undefined : existing?.codeVerifier),
+        clientContinuation:
+          pending.clientContinuation ?? (stateChanged ? undefined : existing?.clientContinuation),
+        createdAt:
+          pending.createdAt ??
+          (stateChanged || !existing?.createdAt ? Date.now() : existing.createdAt),
       };
+      if (oauth.pendingAuthorization.codeVerifier === undefined) {
+        delete oauth.pendingAuthorization.codeVerifier;
+      }
+      if (oauth.pendingAuthorization.clientContinuation === undefined) {
+        delete oauth.pendingAuthorization.clientContinuation;
+      }
     });
   }
   clearOAuthData(_name: string, scope: 'all' | 'client' | 'tokens' | 'verifier' | 'discovery') {
     return this.mutate(({ oauth }) => {
       if (scope === 'all' || scope === 'tokens') {
         delete oauth.accessToken;
+        delete oauth.accessTokenExpiresAt;
         delete oauth.refreshToken;
       }
       if (scope === 'all' || scope === 'client') {
@@ -303,7 +391,49 @@ export class PersonalOAuthContext {
       }
     });
   }
+  /**
+   * Atomically remove `pendingAuthorization` when the stored binding still
+   * matches this context's revision, even if server access or status changed
+   * while the flow was in flight.
+   */
+  async clearPendingAuthorizationIfCurrentRevision(): Promise<boolean> {
+    return withPersonalOAuthLock(this.serverName, this.username, async () => {
+      if (!this.revision) return false;
+      const dao = bindingStore(this.serverName, this.username);
+      const current = await dao.get();
+      if (!current || current.encryptedValues !== this.revision) return false;
+      const config = structuredClone(this.config);
+      delete config.oauth.pendingAuthorization;
+      const encryptedValues = await encryptCredentialValues(this.serverName, this.username, {
+        oauthDeclaration: this.declaration,
+        oauth: JSON.stringify(config.oauth),
+      });
+      const saved = await dao.compareAndSave(
+        {
+          serverName: this.serverName,
+          username: this.username,
+          encryptedValues,
+          updatedAt: new Date().toISOString(),
+        },
+        this.revision,
+      );
+      if (!saved) return false;
+      this.revision = encryptedValues;
+      this.config = config;
+      personalOAuthContexts.set(config, this);
+      return true;
+    });
+  }
 }
+
+export const hasUsablePersonalOAuthGrant = (context: PersonalOAuthContext): boolean => {
+  const oauth = context.config.oauth;
+  if (!oauth?.accessToken) return false;
+  if (oauth.accessTokenExpiresAt === undefined || oauth.accessTokenExpiresAt > Date.now()) {
+    return true;
+  }
+  return Boolean(oauth.refreshToken);
+};
 
 export const resolvePersonalOAuth = async (
   serverName: string,
@@ -315,9 +445,14 @@ export const resolvePersonalOAuth = async (
   return { config: context.config, revision: context.version };
 };
 
-export const findPersonalOAuthFlow = async (
+export interface PersonalOAuthFlowRecord {
+  context: PersonalOAuthContext;
+  expired: boolean;
+}
+
+export const findPersonalOAuthFlowRecord = async (
   state: string,
-): Promise<PersonalOAuthContext | undefined> => {
+): Promise<PersonalOAuthFlowRecord | undefined> => {
   if (!state.startsWith('personal.')) return undefined;
   for (const server of await getServerDao().findAll()) {
     if (!hasPersonalOAuth(server)) continue;
@@ -329,17 +464,26 @@ export const findPersonalOAuthFlow = async (
         continue;
       } // One damaged binding must not block another user's callback.
       const pending = context.config.oauth.pendingAuthorization;
-      if (
-        pending?.state === state &&
-        pending.createdAt &&
-        Date.now() - pending.createdAt < 600_000
-      ) {
-        await context.assertCurrent();
-        return context;
+      if (pending?.state === state) {
+        const continuation = pending.clientContinuation;
+        const expired =
+          !pending.createdAt ||
+          Date.now() - pending.createdAt >= PERSONAL_OAUTH_FLOW_TTL_MS ||
+          (continuation !== undefined && continuation.expiresAt <= Date.now());
+        return { context, expired };
       }
     }
   }
   return undefined;
+};
+
+export const findPersonalOAuthFlow = async (
+  state: string,
+): Promise<PersonalOAuthContext | undefined> => {
+  const record = await findPersonalOAuthFlowRecord(state);
+  if (!record || record.expired) return undefined;
+  await record.context.assertCurrent();
+  return record.context;
 };
 
 export const disconnectPersonalOAuth = async (
@@ -348,12 +492,13 @@ export const disconnectPersonalOAuth = async (
 ): Promise<void> => {
   await withPersonalOAuthLock(serverName, username, async () => {
     // Retain an encrypted tombstone so even a pre-save, unbound context becomes stale.
-    await getCredentialBindingDao().save({
+    await bindingStore(serverName, username).save({
       serverName,
       username,
       encryptedValues: await encryptCredentialValues(serverName, username, {}),
       updatedAt: new Date().toISOString(),
     });
-    credentialBindingEvents.emit('invalidate', { serverName, username });
   });
+  // After the lock: the tombstone is committed when listeners reload the binding.
+  credentialBindingEvents.emit('invalidate', { serverName, username });
 };

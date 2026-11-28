@@ -107,6 +107,26 @@ export interface CloudServerTool {
   inputSchema: Record<string, any>;
 }
 
+// Hub-wide file staging settings (#1056)
+/**
+ * Mirrors `FileStagingSettings` in `src/types/index.ts`. Kept as a local copy
+ * because importing the backend module drags the whole `src/` graph into the
+ * frontend typecheck (see the openapi errors it produces). Keep the two in
+ * sync when adding a setting.
+ */
+export interface FileStagingConfig {
+  enabled: boolean;
+  maxFileBytes: number;
+  inlineMaxBytes: number;
+  perUserQuotaBytes: number;
+  globalQuotaBytes: number;
+  ttlHours: number;
+  downloadTtlSeconds: number;
+  uploadTtlSeconds: number;
+  maxFilesPerUser: number;
+  cleanupIntervalMinutes: number;
+}
+
 // Tool input schema types
 export interface ToolInputSchema {
   type: string;
@@ -121,6 +141,7 @@ export interface Tool {
   defaultDescription?: string;
   hasDescriptionOverride?: boolean;
   hiddenParams?: string[];
+  fileStaging?: { enabled: boolean; inputParams?: string[]; outputParams?: string[] };
   inputSchema: ToolInputSchema;
   annotations?: Record<string, unknown>;
   _meta?: Record<string, unknown>;
@@ -205,14 +226,19 @@ export interface MyCredentialBinding {
   credentialTemplate: CredentialSlot[];
   configured: boolean;
   configuredSlots: string[];
+  valuePreviews?: Record<string, string>;
   updatedAt: string | null;
 }
 
 // Server config types
 export interface ServerConfig {
+  id?: string;
   credentialTemplate?: CredentialSlot[];
   type?: 'stdio' | 'sse' | 'streamable-http' | 'openapi';
   description?: string;
+  tags?: string[];
+  repositoryUrl?: string; // Optional link to the server's source repository (#1495)
+  documentationUrl?: string; // Optional link to the server's documentation (#1495)
   url?: string;
   command?: string;
   args?: string[];
@@ -222,6 +248,7 @@ export interface ServerConfig {
   enabled?: boolean;
   // Per-server visibility for non-admin users.
   visibility?: 'private' | 'group' | 'public';
+  sharedWithUserGroups?: string[];
   sharedWithUsers?: string[];
   protocolNegotiation?: 'auto' | 'legacy'; // Streamable HTTP defaults to auto; other transports remain legacy.
   enableKeepAlive?: boolean; // Enable remote health checks; disconnected remote servers always retry
@@ -231,7 +258,8 @@ export interface ServerConfig {
   // and shut it down automatically after a period of inactivity (stdio only).
   startOnDemand?: boolean;
   idleTimeoutMs?: number; // Milliseconds of inactivity before shutting down (default: 300_000)
-  tools?: Record<string, { enabled: boolean; description?: string }>; // Tool-specific configurations with enable/disable state and custom descriptions
+  tools?: Record<string, { enabled: boolean; description?: string; hiddenParams?: string[]; fileStaging?: { enabled: boolean; inputParams?: string[]; outputParams?: string[] } }>; // Tool-specific configurations with enable/disable state and custom descriptions
+  staging?: { shared?: boolean; adapter?: 'ssh' }; // File staging trust (#1056)
   prompts?: Record<string, { enabled: boolean; description?: string }>; // Prompt-specific configurations with enable/disable state and custom descriptions
   resources?: Record<string, { enabled: boolean; description?: string }>; // Resource-specific configurations with enable/disable state and custom descriptions
   options?: {
@@ -250,6 +278,7 @@ export interface ServerConfig {
     clientSecret?: string; // OAuth client secret
     redirectUri?: string; // Preferred redirect URI for authorization requests and registration
     scopes?: string[]; // Required OAuth scopes
+    accessTokenExpiresAt?: number;
     accessToken?: string; // Pre-obtained access token (if available)
     refreshToken?: string; // Refresh token for renewing access
     dynamicRegistration?: {
@@ -273,6 +302,7 @@ export interface ServerConfig {
       initialAccessToken?: string;
     };
     resource?: string; // OAuth resource parameter (RFC8707)
+    authorizationRelay?: { allowedRedirectOrigins: string[] };
     authorizationServerMetadata?: {
       issuer: string;
       authorization_endpoint: string;
@@ -387,6 +417,7 @@ export interface IGroupServerConfig {
 export interface Group {
   owner?: string;
   visibility?: 'private' | 'group' | 'public';
+  sharedWithUserGroups?: string[];
   sharedWithUsers?: string[];
   id: string;
   name: string;
@@ -407,6 +438,9 @@ export interface ServerFormData {
   credentialTemplate?: CredentialSlot[];
   name: string;
   description?: string;
+  tags?: string[];
+  repositoryUrl?: string;
+  documentationUrl?: string;
   url: string;
   command: string;
   arguments: string;
@@ -417,6 +451,7 @@ export interface ServerFormData {
   passthroughHeaders?: string;
   // Visibility for non-admin users.
   visibility?: 'private' | 'group' | 'public';
+  sharedWithUserGroups?: string[];
   sharedWithUsers?: string[];
   options?: {
     timeout?: number;
@@ -427,6 +462,11 @@ export interface ServerFormData {
   // Proxychains4 proxy configuration for STDIO servers (Linux/macOS only).
   // Round-tripped from the stored config so an edit does not drop it.
   proxy?: ProxychainsConfig;
+  // Per-tool file staging and the server staging declaration (#1056).
+  // Round-tripped from the stored config: the form has no editors for them
+  // yet, but saving any other field must not silently disable staging.
+  tools?: ServerConfig['tools'];
+  staging?: ServerConfig['staging'];
   keepAlive?: {
     enabled?: boolean;
     interval?: number;
@@ -443,8 +483,10 @@ export interface ServerFormData {
     allowInsecureTokenEndpoint?: boolean;
     clientSecret?: string;
     scopes?: string;
+    accessTokenExpiresAt?: number;
     accessToken?: string;
     refreshToken?: string;
+    authorizationRelay?: { allowedRedirectOrigins: string[] };
     authorizationServerMetadata?: NonNullable<ServerConfig['oauth']>['authorizationServerMetadata'];
     authorizationEndpoint?: string;
     tokenEndpoint?: string;
@@ -506,6 +548,7 @@ export interface ServerFormData {
 // Group form data types
 export interface GroupFormData {
   visibility?: Group['visibility'];
+  sharedWithUserGroups?: string[];
   sharedWithUsers?: string[];
   name: string;
   description: string;
@@ -522,7 +565,7 @@ export interface ApiResponse<T = any> {
 }
 
 // Bearer authentication key configuration (frontend view model)
-export type BearerKeyAccessType = 'all' | 'groups' | 'servers' | 'custom';
+export type BearerKeyAccessType = 'all' | 'groups' | 'servers' | 'custom' | 'exclude';
 export type BearerKeyKind = 'system' | 'user';
 
 export interface BearerKey {
@@ -535,6 +578,14 @@ export interface BearerKey {
   accessType: BearerKeyAccessType;
   allowedGroups?: string[];
   allowedServers?: string[];
+  excludedGroups?: string[];
+  excludedServers?: string[];
+  expiresAt?: string | null;
+  lastUsedAt?: string | null;
+}
+
+export interface BearerKeyWritePayload extends Partial<Omit<BearerKey, 'id' | 'token' | 'lastUsedAt'>> {
+  expiresInDays?: number | null;
 }
 
 // Auth types
@@ -546,6 +597,7 @@ export interface IUser {
 
 // User management types
 export interface User {
+  userGroups?: string[];
   username: string;
   isAdmin: boolean;
   email?: string;
@@ -559,6 +611,7 @@ export interface UserFormData {
 }
 
 export interface UserUpdateData {
+  userGroups?: string[];
   isAdmin?: boolean;
   newPassword?: string;
   email?: string;
@@ -849,6 +902,7 @@ export interface TemplateServerConfig {
       initialAccessToken?: string;
     };
     resource?: string;
+    authorizationRelay?: { allowedRedirectOrigins: string[] };
     authorizationServerMetadata?: NonNullable<ServerConfig['oauth']>['authorizationServerMetadata'];
     authorizationEndpoint?: string;
     tokenEndpoint?: string;
@@ -941,4 +995,24 @@ export interface OpenApiToolStats {
   definitionsBytes: number;
   estimatedTokens: number;
   declaredSecurity?: OpenAPIDeclaredSecurity;
+}
+
+export interface Passkey {
+  id: string;
+  name: string;
+  rpId: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+  deviceType: 'singleDevice' | 'multiDevice';
+  backedUp: boolean;
+}
+
+export interface OAuthApproval {
+  id: string;
+  clientId: string;
+  scopes: string[];
+  redirectUri: string;
+  resource?: string;
+  approvedAt: string;
+  expiresAt: string;
 }
