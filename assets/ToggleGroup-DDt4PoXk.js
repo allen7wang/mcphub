@@ -1,0 +1,2 @@
+import{j as u}from"./framework-vendor-JiCwx2H_.js";import{t as f}from"./index-CoXbG6pP.js";const n=({checked:t,onCheckedChange:p,disabled:o=!1,size:s="regular",className:m,onClick:r,...c})=>u.jsx("button",{...c,type:"button",role:"switch","aria-checked":t,disabled:o,className:f("hub-switch",t&&"on",s==="card"&&"card",s==="compact"&&"compact",m),onClick:a=>{a.stopPropagation(),r==null||r(a),!a.defaultPrevented&&!o&&p(!t)}});export{n as S};
+//# sourceMappingURL=ToggleGroup-DDt4PoXk.js.map
