@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npx pnpm@10.12.4 install --frozen-lockfile --ignore-scripts
+      - run: npx pnpm@10.34.9 install --frozen-lockfile --ignore-scripts
       - name: Build and verify public files
         run: python3 scripts/github-pages.py
       - name: Check out public runtime

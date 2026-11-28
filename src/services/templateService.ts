@@ -180,6 +180,9 @@ function stripOAuthSecrets(oauth: NonNullable<ServerConfig['oauth']>): {
   const sanitized: TemplateOAuthConfig = {};
   const placeholders: string[] = [];
 
+  if (oauth.identityMode) sanitized.identityMode = oauth.identityMode;
+  if (oauth.authorizationRelay)
+    sanitized.authorizationRelay = structuredClone(oauth.authorizationRelay);
   if (oauth.authorizationServerMetadata) {
     sanitized.authorizationServerMetadata = structuredClone(oauth.authorizationServerMetadata);
   }
@@ -357,6 +360,9 @@ function serverConfigToTemplate(config: ServerConfig): {
 
   if (config.type) templateConfig.type = config.type;
   if (config.description) templateConfig.description = config.description;
+  if (config.tags?.length) templateConfig.tags = [...config.tags];
+  if (config.repositoryUrl) templateConfig.repositoryUrl = config.repositoryUrl;
+  if (config.documentationUrl) templateConfig.documentationUrl = config.documentationUrl;
   if (config.url) templateConfig.url = config.url;
   if (config.command) templateConfig.command = config.command;
   if (config.args) templateConfig.args = [...config.args];
@@ -381,7 +387,34 @@ function serverConfigToTemplate(config: ServerConfig): {
     envVars.push(...placeholders);
   }
 
-  if (config.tools) templateConfig.tools = { ...config.tools };
+  if (config.tools) {
+    // `fileStaging` names parameters for the staging seam; it does not grant
+    // access, so it travels with the template instead of being silently lost
+    // on export/import (#1056, R46).
+    templateConfig.tools = Object.fromEntries(
+      Object.entries(config.tools).map(([name, tool]) => {
+        const { fileStaging } = tool;
+        if (!fileStaging) return [name, { ...tool }];
+        return [
+          name,
+          {
+            ...tool,
+            fileStaging: {
+              enabled: fileStaging.enabled,
+              ...(fileStaging.inputParams ? { inputParams: [...fileStaging.inputParams] } : {}),
+              ...(fileStaging.outputParams ? { outputParams: [...fileStaging.outputParams] } : {}),
+            },
+          },
+        ];
+      }),
+    );
+  }
+  // Staging *trust* never leaves the deployment: `shared` stays behind. The
+  // adapter is exported because an enabled staged tool is invalid without it,
+  // and it grants no access on its own.
+  if (config.staging?.adapter) {
+    templateConfig.staging = { adapter: config.staging.adapter };
+  }
   if (config.prompts) templateConfig.prompts = { ...config.prompts };
   if (config.resources) templateConfig.resources = { ...config.resources };
   if (config.options) templateConfig.options = { ...config.options };
@@ -620,7 +653,9 @@ export async function importTemplate(
       };
       if (requestingUser && !requestingUser.isAdmin && isPrivilegedServerConfig(serverConfig)) {
         throw new Error(
-          serverConfig.oauth?.allowInsecureTokenEndpoint === true
+          serverConfig.oauth?.authorizationRelay
+            ? 'Only admins can import servers using an OAuth authorization relay'
+            : serverConfig.oauth?.allowInsecureTokenEndpoint === true
             ? 'Only admins can import servers allowing HTTP OAuth token endpoints'
             : serverConfig.passthroughHeaders?.length || serverConfig.openapi?.passthroughHeaders?.length
               ? 'Only admins can import servers forwarding caller headers'

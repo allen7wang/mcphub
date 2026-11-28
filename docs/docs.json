@@ -29,7 +29,10 @@
               "features/per-user-credentials",
               "features/group-management",
               "features/smart-routing",
+              "features/code-mode",
+              "features/file-staging",
               "features/mcp-apps",
+              "features/skills",
               "features/oauth",
               "features/authentication",
               "features/monitoring",
@@ -44,7 +47,8 @@
               "configuration/docker-setup",
               "configuration/credential-key-upgrade",
               "configuration/nginx",
-              "configuration/database-configuration"
+              "configuration/database-configuration",
+              "configuration/replicas"
             ]
           },
           {
@@ -77,7 +81,10 @@
               "zh/features/per-user-credentials",
               "zh/features/group-management",
               "zh/features/smart-routing",
+              "zh/features/code-mode",
+              "zh/features/file-staging",
               "zh/features/mcp-apps",
+              "zh/features/skills",
               "zh/features/oauth",
               "zh/features/authentication",
               "zh/features/monitoring",
@@ -92,7 +99,8 @@
               "zh/configuration/docker-setup",
               "zh/configuration/credential-key-upgrade",
               "zh/configuration/nginx",
-              "zh/configuration/database-configuration"
+              "zh/configuration/database-configuration",
+              "zh/configuration/replicas"
             ]
           }
         ]

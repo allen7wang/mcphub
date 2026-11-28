@@ -3,6 +3,8 @@ import { ServerDao, ServerConfigWithName, PaginatedResult } from './index.js';
 import { ServerRepository } from '../db/repositories/ServerRepository.js';
 import { ServerConfig } from '../types/index.js';
 import {
+  readStoredMetadataUrl,
+  readStoredServerTags,
   unpackStartOnDemandOptions,
   mirrorStartOnDemandIntoOptions,
 } from '../utils/serverConfigPersistence.js';
@@ -94,6 +96,9 @@ export class ServerDaoDbImpl implements ServerDao {
       name: entity.name,
       type: entity.type,
       description: entity.description,
+      tags: entity.tags,
+      repositoryUrl: entity.repositoryUrl,
+      documentationUrl: entity.documentationUrl,
       url: entity.url,
       command: entity.command,
       args: entity.args,
@@ -102,11 +107,13 @@ export class ServerDaoDbImpl implements ServerDao {
       enabled: entity.enabled !== undefined ? entity.enabled : true,
       owner: entity.owner,
       visibility: entity.visibility ?? 'private',
+      sharedWithUserGroups: entity.sharedWithUserGroups,
       sharedWithUsers: entity.sharedWithUsers,
       enableKeepAlive: entity.enableKeepAlive,
       keepAliveInterval: entity.keepAliveInterval,
       protocolNegotiation: entity.protocolNegotiation,
       tools: entity.tools,
+      staging: entity.staging,
       prompts: entity.prompts,
       resources: entity.resources,
       options,
@@ -147,6 +154,9 @@ export class ServerDaoDbImpl implements ServerDao {
 
     assignNullable('type');
     assignNullable('description');
+    assignNullable('tags');
+    assignNullable('repositoryUrl');
+    assignNullable('documentationUrl');
     assignNullable('url');
     assignNullable('command');
     assignNullable('args');
@@ -156,12 +166,14 @@ export class ServerDaoDbImpl implements ServerDao {
     assignNullable('owner');
     assign('visibility');
     assignNullable('sharedWithUsers');
+    assignNullable('sharedWithUserGroups');
     if (hasOwn('enableKeepAlive')) {
       updateData.enableKeepAlive = entity.enableKeepAlive ?? false;
     }
     assignNullable('keepAliveInterval');
     assignNullable('protocolNegotiation');
     assignNullable('tools');
+    assignNullable('staging');
     assignNullable('prompts');
     assignNullable('resources');
     assignNullable('oauth');
@@ -253,7 +265,7 @@ export class ServerDaoDbImpl implements ServerDao {
 
   async updateTools(
     name: string,
-    tools: Record<string, { enabled: boolean; description?: string; hiddenParams?: string[] }>,
+    tools: NonNullable<ServerConfig['tools']>,
   ): Promise<boolean> {
     const result = await this.update(name, { tools });
     return result !== null;
@@ -285,9 +297,13 @@ export class ServerDaoDbImpl implements ServerDao {
   }
 
   private mapToServerConfig(server: {
+    id?: string;
     name: string;
     type?: string;
     description?: string;
+    tags?: string[];
+    repositoryUrl?: string;
+    documentationUrl?: string;
     url?: string;
     command?: string;
     args?: string[];
@@ -296,10 +312,12 @@ export class ServerDaoDbImpl implements ServerDao {
     enabled: boolean;
     owner?: string;
     visibility?: 'private' | 'group' | 'public';
+    sharedWithUserGroups?: string[];
     sharedWithUsers?: string[];
     enableKeepAlive?: boolean;
     keepAliveInterval?: number;
-    tools?: Record<string, { enabled: boolean; description?: string; hiddenParams?: string[] }>;
+    tools?: ServerConfig['tools'];
+    staging?: ServerConfig['staging'];
     prompts?: Record<string, { enabled: boolean; description?: string }>;
     resources?: Record<string, { enabled: boolean; description?: string }>;
     options?: Record<string, any>;
@@ -322,9 +340,17 @@ export class ServerDaoDbImpl implements ServerDao {
     );
 
     return {
+      id: server.id,
       name: server.name,
       type: server.type as 'stdio' | 'sse' | 'streamable-http' | 'openapi' | undefined,
       description: server.description,
+      tags: readStoredServerTags(server.name, server.tags),
+      repositoryUrl: readStoredMetadataUrl(server.name, 'repositoryUrl', server.repositoryUrl),
+      documentationUrl: readStoredMetadataUrl(
+        server.name,
+        'documentationUrl',
+        server.documentationUrl,
+      ),
       url: server.url,
       command: server.command,
       args: server.args,
@@ -333,11 +359,13 @@ export class ServerDaoDbImpl implements ServerDao {
       enabled: server.enabled,
       owner: server.owner,
       visibility: server.visibility ?? 'private',
+      sharedWithUserGroups: server.sharedWithUserGroups,
       sharedWithUsers: server.sharedWithUsers,
       enableKeepAlive: server.enableKeepAlive,
       keepAliveInterval: server.keepAliveInterval,
       protocolNegotiation: server.protocolNegotiation ?? undefined,
       tools: server.tools,
+      staging: server.staging,
       prompts: server.prompts,
       resources: server.resources,
       options,

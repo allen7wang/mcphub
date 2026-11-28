@@ -19,7 +19,7 @@ Use the commands defined in `package.json`; the following are the repository's c
 | Validate docs | `pnpm docs:validate` |
 | Start production build | `pnpm start` |
 
-The backend listens on `:3000` unless `PORT` is set. The frontend dev server listens on `:5173` and proxies API and MCP requests to the backend.
+The backend listens on `:3000` on all interfaces unless `PORT` or `MCPHUB_HOST` is set. The frontend dev server listens on `:5173` and proxies API and MCP requests to the backend.
 
 ## Validation by change
 
@@ -90,4 +90,4 @@ Workarounds, in order of preference:
    delete the cache directory afterwards.
 2. Request a wider sandbox permission for the run.
 
-The supported Node.js range is `>=20.0.0`; CI tests Node 20.x and 22.x; the published Docker image uses Node 22.
+The supported Node.js range is `>=22.0.0`; CI tests Node 22.x and 24.x; the published Docker image uses Node 22.

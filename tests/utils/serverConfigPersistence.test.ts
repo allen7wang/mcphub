@@ -1,7 +1,22 @@
 import { normalizeServerConfigForPersistence } from '../../src/utils/serverConfigPersistence.js';
 import { ServerConfig, ServerInfo } from '../../src/types/index.js';
+import { hasConnectionRelevantChange } from '../../src/utils/connectionRelevantConfig.js';
+import {
+  readStoredServerTags,
+  readStoredMetadataUrl,
+} from '../../src/utils/serverConfigPersistence.js';
+import { logger } from '../../src/utils/logger.js';
 
 describe('normalizeServerConfigForPersistence', () => {
+  it('preserves absolute OAuth expiry alongside its shared access token', () => {
+    const config = {
+      type: 'streamable-http' as const,
+      url: 'https://example.com/mcp',
+      oauth: { accessToken: 'opaque', accessTokenExpiresAt: 12345 },
+    };
+    expect(normalizeServerConfigForPersistence(config).oauth?.accessTokenExpiresAt).toBe(12345);
+  });
+
   it('keeps remote keep-alive checks disabled by default', () => {
     const normalized = normalizeServerConfigForPersistence({
       type: 'streamable-http',
@@ -448,5 +463,252 @@ describe('explicit OAuth authorization server metadata', () => {
         },
       }),
     ).toThrow('Invalid oauth.authorizationServerMetadata');
+  });
+});
+
+describe('authorization relay configuration', () => {
+  const oauth = {
+    identityMode: 'personal' as const,
+    authorizationServerMetadata: {
+      issuer: 'http://broker.internal',
+      authorization_endpoint: 'http://broker.internal/authorize',
+      token_endpoint: 'http://broker.internal/token',
+      response_types_supported: ['code'],
+    },
+    authorizationRelay: { allowedRedirectOrigins: ['https://login.example.com'] },
+  };
+  it('preserves relay settings', () => {
+    const normalized = normalizeServerConfigForPersistence({
+      type: 'streamable-http',
+      url: 'http://broker.internal/mcp',
+      oauth,
+    });
+    expect(normalized.oauth?.authorizationRelay).toEqual(oauth.authorizationRelay);
+  });
+  it.each([
+    { identityMode: 'shared' },
+    { authorizationServerMetadata: undefined },
+    { authorizationRelay: true },
+    { authorizationRelay: { allowedRedirectOrigins: [] } },
+    { authorizationRelay: { allowedRedirectOrigins: ['http://login.example.com'] } },
+    { authorizationRelay: { allowedRedirectOrigins: ['https://login.example.com/path'] } },
+  ])('rejects invalid relay declaration %j', (invalid) => {
+    expect(() =>
+      normalizeServerConfigForPersistence({
+        type: 'streamable-http',
+        url: 'http://broker.internal/mcp',
+        oauth: { ...oauth, ...invalid } as typeof oauth,
+      }),
+    ).toThrow('Invalid oauth.authorizationRelay');
+  });
+});
+
+describe('file staging (#1056)', () => {
+  it('rejects a tool name in the hub reserved staging namespace (R12)', () => {
+    expect(() =>
+      normalizeServerConfigForPersistence({
+        type: 'stdio',
+        command: 'npx',
+        args: ['-y', 'pkg'],
+        tools: { mcphub_file_upload: { enabled: true } },
+      }),
+    ).toThrow(
+      "tool name `mcphub_file_upload` is reserved by the hub's built-in staging tools",
+    );
+  });
+
+  it('still accepts ordinary tool names', () => {
+    const normalized = normalizeServerConfigForPersistence({
+      type: 'stdio',
+      command: 'npx',
+      args: ['-y', 'pkg'],
+      tools: { upload: { enabled: true } },
+    });
+    expect(normalized.tools?.upload).toEqual({ enabled: true });
+  });
+});
+
+it('preserves a personal OAuth app on an OpenAPI server', () => {
+  const oauth = {
+    identityMode: 'personal' as const,
+    clientId: 'api-client',
+    authorizationEndpoint: 'https://login.example.com/authorize',
+    tokenEndpoint: 'https://login.example.com/token',
+  };
+  expect(
+    normalizeServerConfigForPersistence({
+      type: 'openapi',
+      openapi: { url: 'https://api.example.com/openapi.json' },
+      oauth,
+    }).oauth,
+  ).toMatchObject(oauth);
+});
+
+describe('server tags (#1506)', () => {
+  const base: ServerConfig = { type: 'stdio', command: 'npx', args: ['-y', 'pkg'] };
+
+  it('trims, collapses whitespace and de-duplicates tags case-insensitively', () => {
+    const normalized = normalizeServerConfigForPersistence({
+      ...base,
+      tags: ['  Database ', 'database', 'test   env', '', 'DB'],
+    });
+
+    expect(normalized.tags).toEqual(['Database', 'test env', 'DB']);
+  });
+
+  it('drops an empty tag list so clearing tags clears the stored value', () => {
+    const normalized = normalizeServerConfigForPersistence({ ...base, tags: ['  ', ''] });
+
+    expect(normalized.tags).toBeUndefined();
+    expect(Object.prototype.hasOwnProperty.call(normalized, 'tags')).toBe(true);
+  });
+
+  it('rejects malformed and overlong tags', () => {
+    expect(() =>
+      normalizeServerConfigForPersistence({ ...base, tags: 'db' as unknown as string[] }),
+    ).toThrow('tags must be an array of strings');
+    expect(() =>
+      normalizeServerConfigForPersistence({ ...base, tags: [1] as unknown as string[] }),
+    ).toThrow('tags must be an array of strings');
+    expect(() => normalizeServerConfigForPersistence({ ...base, tags: ['x'.repeat(65)] })).toThrow(
+      'tags must be at most 64 characters',
+    );
+  });
+
+  it('treats a tags-only edit as metadata that needs no reconnect', () => {
+    const existing = { name: 'mongo', ...base, tags: ['db'] };
+
+    expect(hasConnectionRelevantChange(existing, { ...base, tags: ['db', 'test'] })).toBe(false);
+    expect(hasConnectionRelevantChange(existing, { ...base })).toBe(false);
+  });
+});
+
+describe('readStoredServerTags (#1506)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('keeps valid tags without warning', () => {
+    const warn = jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
+
+    expect(readStoredServerTags('valid', [' db ', 'DB', 'prod'])).toEqual(['db', 'prod']);
+    expect(readStoredServerTags('valid', undefined)).toBeUndefined();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('drops malformed entries and warns once per server and value', () => {
+    const warn = jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
+
+    expect(readStoredServerTags('hand-edited', [123, 'db', 'x'.repeat(65)])).toEqual(['db']);
+    expect(readStoredServerTags('hand-edited', [123, 'db', 'x'.repeat(65)])).toEqual(['db']);
+    expect(readStoredServerTags('scalar-tags', 'db')).toBeUndefined();
+
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn.mock.calls[0][0]).toContain('"hand-edited"');
+    expect(warn.mock.calls[1][0]).toContain('"scalar-tags"');
+  });
+});
+
+describe('server metadata links (#1495)', () => {
+  const base: ServerConfig = { type: 'stdio', command: 'npx', args: ['-y', 'pkg'] };
+
+  it('keeps absolute http(s) links and trims surrounding whitespace', () => {
+    const normalized = normalizeServerConfigForPersistence({
+      ...base,
+      repositoryUrl: '  https://github.com/owner/repo  ',
+      documentationUrl: ' https://docs.example.com/guide ',
+    });
+
+    expect(normalized.repositoryUrl).toBe('https://github.com/owner/repo');
+    expect(normalized.documentationUrl).toBe('https://docs.example.com/guide');
+  });
+
+  it('treats blank links as absent so clearing them clears the stored value', () => {
+    const normalized = normalizeServerConfigForPersistence({
+      ...base,
+      repositoryUrl: '   ',
+      documentationUrl: '',
+    });
+
+    expect(normalized.repositoryUrl).toBeUndefined();
+    expect(normalized.documentationUrl).toBeUndefined();
+    expect(Object.prototype.hasOwnProperty.call(normalized, 'repositoryUrl')).toBe(true);
+  });
+
+  it('rejects non-URL, non-http and overlong links instead of storing them', () => {
+    expect(() =>
+      normalizeServerConfigForPersistence({ ...base, repositoryUrl: 'github.com/owner/repo' }),
+    ).toThrow('repositoryUrl must be an absolute http(s) URL');
+    expect(() =>
+      normalizeServerConfigForPersistence({ ...base, documentationUrl: 'ftp://example.com/doc' }),
+    ).toThrow('documentationUrl must be an absolute http(s) URL');
+    expect(() =>
+      normalizeServerConfigForPersistence({
+        ...base,
+        documentationUrl: `https://example.com/${'x'.repeat(2048)}`,
+      }),
+    ).toThrow('documentationUrl must be at most 2048 characters');
+    expect(() =>
+      normalizeServerConfigForPersistence({
+        ...base,
+        repositoryUrl: 42 as unknown as string,
+      }),
+    ).toThrow('repositoryUrl must be a string URL');
+  });
+
+  it('treats a links-only edit as metadata that needs no reconnect', () => {
+    const existing = { name: 'mongo', ...base, repositoryUrl: 'https://github.com/o/r' };
+
+    expect(
+      hasConnectionRelevantChange(existing, {
+        ...base,
+        repositoryUrl: 'https://github.com/o/r',
+        documentationUrl: 'https://docs.example.com',
+      }),
+    ).toBe(false);
+  });
+
+  // `URL()` accepts a scheme with no slashes, but the string we would store is
+  // not what the browser resolves: as an href on an HTTPS dashboard
+  // "https:docs.example.com" becomes "https://hub.example/docs.example.com".
+  it('rejects a scheme with no slashes even though URL() accepts it', () => {
+    expect(new URL('https:docs.example.com', 'https://hub.example/').href).toBe(
+      'https://hub.example/docs.example.com',
+    );
+
+    expect(() =>
+      normalizeServerConfigForPersistence({ ...base, repositoryUrl: 'https:github.com/o/r' }),
+    ).toThrow('repositoryUrl must be an absolute http(s) URL');
+    expect(() =>
+      normalizeServerConfigForPersistence({ ...base, documentationUrl: 'http:docs.example.com' }),
+    ).toThrow('documentationUrl must be an absolute http(s) URL');
+  });
+});
+
+describe('readStoredMetadataUrl (#1495)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('keeps valid stored links without warning', () => {
+    const warn = jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
+
+    expect(readStoredMetadataUrl('valid', 'repositoryUrl', ' https://github.com/o/r ')).toBe(
+      'https://github.com/o/r',
+    );
+    expect(readStoredMetadataUrl('valid', 'documentationUrl', undefined)).toBeUndefined();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('drops an invalid stored link and warns once per server, field and value', () => {
+    const warn = jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
+
+    expect(readStoredMetadataUrl('hand-edited', 'repositoryUrl', 'not a url')).toBeUndefined();
+    expect(readStoredMetadataUrl('hand-edited', 'repositoryUrl', 'not a url')).toBeUndefined();
+    expect(readStoredMetadataUrl('hand-edited', 'documentationUrl', 'javascript:alert(1)')).toBeUndefined();
+
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn.mock.calls[0][0]).toContain('"hand-edited"');
+    expect(warn.mock.calls[0][0]).toContain('repositoryUrl');
   });
 });

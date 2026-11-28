@@ -5,12 +5,12 @@
   "commands": [
     [
       "npx",
-      "pnpm@10.12.4",
+      "pnpm@10.34.9",
       "frontend:typecheck"
     ],
     [
       "npx",
-      "pnpm@10.12.4",
+      "pnpm@10.34.9",
       "frontend:build"
     ]
   ],

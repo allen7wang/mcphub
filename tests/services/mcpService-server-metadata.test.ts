@@ -176,6 +176,45 @@ describe('mcpService initialize metadata', () => {
     expect(server.protocolVersion).toBe('2025-03-26');
   });
 
+  it('exposes stable server IDs for policy selection, including disabled servers', async () => {
+    mockFindAll.mockResolvedValue([
+      { id: 'persistent-id', name: 'waiting', type: 'stdio', command: 'node', enabled: false },
+    ]);
+    const [server] = await getServersInfo();
+    expect(server.config?.id).toBe('persistent-id');
+  });
+
+  it('exposes server tags on list entries and omits an empty tag list (#1506)', async () => {
+    mockFindAll.mockResolvedValue([
+      { name: 'tagged', type: 'stdio', command: 'node', enabled: false, tags: ['db', 'prod'] },
+      { name: 'untagged', type: 'stdio', command: 'node', enabled: false, tags: [] },
+    ]);
+    const servers = await getServersInfo();
+    const byName = Object.fromEntries(servers.map((server) => [server.name, server]));
+    expect(byName.tagged.config?.tags).toEqual(['db', 'prod']);
+    expect(byName.untagged.config).not.toHaveProperty('tags');
+  });
+
+  it('exposes repository and documentation links on list entries (#1495)', async () => {
+    mockFindAll.mockResolvedValue([
+      {
+        name: 'linked',
+        type: 'stdio',
+        command: 'node',
+        enabled: false,
+        repositoryUrl: 'https://github.com/owner/repo',
+        documentationUrl: 'https://docs.example.com',
+      },
+      { name: 'plain', type: 'stdio', command: 'node', enabled: false },
+    ]);
+    const servers = await getServersInfo();
+    const byName = Object.fromEntries(servers.map((server) => [server.name, server]));
+    expect(byName.linked.config?.repositoryUrl).toBe('https://github.com/owner/repo');
+    expect(byName.linked.config?.documentationUrl).toBe('https://docs.example.com');
+    expect(byName.plain.config).not.toHaveProperty('repositoryUrl');
+    expect(byName.plain.config).not.toHaveProperty('documentationUrl');
+  });
+
   it('does not invent a protocol version before initialization', async () => {
     mockFindAll.mockResolvedValue([
       { name: 'waiting', type: 'stdio', command: 'node', enabled: false },

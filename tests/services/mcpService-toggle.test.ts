@@ -108,6 +108,7 @@ import {
   getServerByName,
   getMcpServer,
   initializeClientsFromSettings,
+  reconcileReplicaServers,
   resetServerOAuthConnection,
   setServerInfosForTest,
   summarizeServerConnections,
@@ -192,6 +193,148 @@ describe('mcpService initializeClientsFromSettings OAuth authorization reuse', (
     mockServerDao.findAll.mockResolvedValue([]);
     mockClientConnect.mockResolvedValue(undefined);
     mockStderrListeners.clear();
+  });
+
+  it('restores a locally disabled runtime when another replica re-enables the same declaration', async () => {
+    const declaration = { name: 'test-server', enabled: true, command: 'node', args: ['server.js'] };
+    setServerInfosForTest([{
+      name: 'test-server', enabled: false, status: 'disconnected', error: null,
+      tools: [], prompts: [], resources: [], createTime: 1,
+      config: { ...declaration, owner: undefined, visibility: undefined, sharedWithUsers: undefined, sharedWithUserGroups: undefined },
+    } as any]);
+    await reconcileReplicaServers([declaration]);
+    expect(getServerByName('test-server')?.enabled).not.toBe(false);
+    expect(mockClientConnect).toHaveBeenCalledTimes(1);
+  });
+
+  it('applies a tags-only change from another replica without reconnecting (#1506)', async () => {
+    const base = { name: 'test-server', enabled: true, command: 'node', args: ['server.js'] };
+    setServerInfosForTest([
+      {
+        name: 'test-server',
+        enabled: true,
+        status: 'connected',
+        error: null,
+        tools: [],
+        prompts: [],
+        resources: [],
+        createTime: 1,
+        config: {
+          ...base,
+          tags: ['db'],
+          owner: undefined,
+          visibility: undefined,
+          sharedWithUsers: undefined,
+          sharedWithUserGroups: undefined,
+        },
+      } as any,
+    ]);
+
+    await reconcileReplicaServers([{ ...base, tags: ['db', 'prod'] }]);
+
+    expect(mockClientConnect).not.toHaveBeenCalled();
+    expect(getServerByName('test-server')?.status).toBe('connected');
+    expect(getServerByName('test-server')?.config?.tags).toEqual(['db', 'prod']);
+
+    await reconcileReplicaServers([{ ...base, tags: ['db', 'prod'] }]);
+    expect(mockClientConnect).not.toHaveBeenCalled();
+  });
+
+  it('treats null database columns like absent fields when reconciling (#1506)', async () => {
+    const base = { name: 'test-server', enabled: true, command: 'node', args: ['server.js'] };
+    setServerInfosForTest([
+      {
+        name: 'test-server',
+        enabled: true,
+        status: 'connected',
+        error: null,
+        tools: [],
+        prompts: [],
+        resources: [],
+        createTime: 1,
+        config: {
+          ...base,
+          tags: ['db'],
+          visibility: 'private',
+          sharedWithUsers: undefined,
+          sharedWithUserGroups: undefined,
+        },
+      } as any,
+    ]);
+
+    await reconcileReplicaServers([
+      {
+        ...base,
+        tags: ['db', 'prod'],
+        visibility: 'private',
+        sharedWithUsers: null,
+        sharedWithUserGroups: null,
+        env: null,
+      } as any,
+    ]);
+
+    expect(mockClientConnect).not.toHaveBeenCalled();
+    expect(getServerByName('test-server')?.config?.tags).toEqual(['db', 'prod']);
+  });
+
+  it('applies metadata link changes from another replica without reconnecting (#1495)', async () => {
+    const base = { name: 'test-server', enabled: true, command: 'node', args: ['server.js'] };
+    setServerInfosForTest([
+      {
+        name: 'test-server',
+        enabled: true,
+        status: 'connected',
+        error: null,
+        tools: [],
+        prompts: [],
+        resources: [],
+        createTime: 1,
+        config: {
+          ...base,
+          repositoryUrl: 'https://github.com/owner/repo',
+          documentationUrl: 'https://docs.example.com',
+          owner: undefined,
+          visibility: undefined,
+          sharedWithUsers: undefined,
+          sharedWithUserGroups: undefined,
+        },
+      } as any,
+    ]);
+
+    await reconcileReplicaServers([
+      {
+        ...base,
+        repositoryUrl: 'https://github.com/owner/other',
+        documentationUrl: 'https://docs.example.com',
+      },
+    ]);
+
+    expect(mockClientConnect).not.toHaveBeenCalled();
+    expect(getServerByName('test-server')?.status).toBe('connected');
+    expect(getServerByName('test-server')?.config?.repositoryUrl).toBe(
+      'https://github.com/owner/other',
+    );
+  });
+
+  it('drops a runtime whose server another replica deleted, even with tags (#1506)', async () => {
+    setServerInfosForTest([
+      {
+        name: 'deleted-server',
+        enabled: true,
+        status: 'connected',
+        error: null,
+        tools: [],
+        prompts: [],
+        resources: [],
+        createTime: 1,
+        config: { name: 'deleted-server', command: 'node', args: ['server.js'], tags: ['db'] },
+      } as any,
+    ]);
+
+    await reconcileReplicaServers([]);
+
+    expect(getServerByName('deleted-server')).toBeUndefined();
+    expect(mockClientConnect).not.toHaveBeenCalled();
   });
 
   it('does not reconnect a server with an in-flight OAuth authorization during full reload', async () => {
