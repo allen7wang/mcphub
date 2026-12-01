@@ -19,6 +19,7 @@ import { useServerContext } from './ServerContext';
 
 export interface GroupContextType {
   groups: Group[];
+  hasLoadedGroups: boolean;
   loading: boolean;
   error: string | null;
   setError: (error: string | null) => void;
@@ -56,13 +57,15 @@ export interface GroupContextType {
   removeServerFromGroup: (groupId: string, serverName: string) => Promise<Group | null>;
 }
 
+const emptyGroups: Group[] = [];
+
 const GroupContext = createContext<GroupContextType | undefined>(undefined);
 
 export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { t } = useTranslation();
   const { auth } = useAuth();
   const { allServers, hasLoadedServers } = useServerContext();
-  const [groups, setGroups] = useState<Group[]>([]);
+  const [groups, setGroups] = useState<Group[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -95,7 +98,7 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     if (!auth.isAuthenticated) {
       hasLoadedRef.current = false;
-      setGroups([]);
+      setGroups(null);
       setLoading(false);
       setError(null);
       return;
@@ -119,13 +122,13 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setError(null);
         } else {
           console.error('Invalid group data format:', data);
-          setGroups([]);
+          setGroups(null);
         }
       } catch (err) {
         if (!active) return;
         console.error('Error fetching groups:', err);
         setError(err instanceof Error ? err.message : 'Failed to fetch groups');
-        setGroups([]);
+        setGroups(null);
       } finally {
         if (active) {
           hasLoadedRef.current = true;
@@ -273,7 +276,8 @@ export const GroupProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <GroupContext.Provider
       value={{
-        groups,
+        groups: groups ?? emptyGroups,
+        hasLoadedGroups: groups !== null,
         loading,
         error,
         setError,

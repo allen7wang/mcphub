@@ -661,6 +661,18 @@
     "main": "主",
     "child": "子"
   },
+  "membership": {
+    "title": "按服务器查看所属分组",
+    "all": "全部服务器",
+    "ungrouped": "无可见分组",
+    "multiple": "属于多个分组",
+    "search": "按服务器名称搜索",
+    "groups": "可见分组",
+    "results": "显示 {{matched}} 台，共 {{total}} 台可见服务器",
+    "noMatches": "没有符合筛选条件的服务器。",
+    "empty": "暂无可见服务器。",
+    "unavailable": "暂时无法获取完整的服务器和分组列表。"
+  },
   "groups": {
     "legacyVisibility": "历史组 — 请设置可见性",
     "legacyVisibilityHint": "在您明确选择可见性之前，该组保留原有的端点访问规则。",

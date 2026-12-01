@@ -659,6 +659,18 @@
     "main": "Chính",
     "child": "Con"
   },
+  "membership": {
+    "title": "Nhóm theo máy chủ",
+    "all": "Tất cả máy chủ",
+    "ungrouped": "Không thuộc nhóm hiển thị nào",
+    "multiple": "Thuộc nhiều nhóm",
+    "search": "Tìm theo tên máy chủ",
+    "groups": "Nhóm hiển thị",
+    "results": "Hiển thị {{matched}} trong số {{total}} máy chủ bạn có thể xem",
+    "noMatches": "Không có máy chủ nào khớp với bộ lọc.",
+    "empty": "Không có máy chủ nào hiển thị.",
+    "unavailable": "Không thể tải đầy đủ danh sách máy chủ và nhóm."
+  },
   "groups": {
     "legacyVisibility": "Cũ — chọn quyền hiển thị",
     "legacyVisibilityHint": "Nhóm này giữ nguyên quyền truy cập endpoint trước đó cho đến khi bạn chọn hiển thị rõ ràng.",

@@ -1,3 +1,4 @@
+import { getGroupServerNames } from '../utils/groupMembership.js';
 import { useAuth } from '@/contexts/AuthContext';
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,9 +22,6 @@ interface GroupCardProps {
   onDelete: (groupId: string) => void;
   cost?: GroupCost;
 }
-
-const getServerNames = (servers: string[] | IGroupServerConfig[]): string[] =>
-  servers.map((server) => (typeof server === 'string' ? server : server.name));
 
 const getServerConfig = (group: Group, serverName: string): IGroupServerConfig => {
   const server = group.servers.find((s) =>
@@ -86,7 +84,7 @@ const GroupCard = ({ group, servers, onEdit, onDelete, cost }: GroupCardProps) =
   const openApiRouteName = routingConfig.enableGroupNameRoute ? group.name : group.id;
   const groupOpenApiEndpoint = `${baseUrl}/openapi/${encodeURIComponent(openApiRouteName)}`;
 
-  const serverNames = getServerNames(group.servers);
+  const serverNames = getGroupServerNames(group.servers);
   const groupServers = servers.filter((s) => serverNames.includes(s.name));
 
   const tally = (server: Server) => {

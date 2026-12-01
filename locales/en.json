@@ -659,6 +659,18 @@
     "main": "Main",
     "child": "Child"
   },
+  "membership": {
+    "title": "Group membership by server",
+    "all": "All servers",
+    "ungrouped": "No visible group",
+    "multiple": "Multiple groups",
+    "search": "Search by server name",
+    "groups": "Visible groups",
+    "results": "{{matched}} of {{total}} visible servers",
+    "noMatches": "No servers match these filters.",
+    "empty": "No servers are visible.",
+    "unavailable": "The complete server and group lists are unavailable."
+  },
   "groups": {
     "legacyVisibility": "Legacy — choose visibility",
     "legacyVisibilityHint": "This group keeps its previous endpoint access until you explicitly choose visibility.",

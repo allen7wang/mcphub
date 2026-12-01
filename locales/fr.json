@@ -658,6 +658,18 @@
     "main": "Principal",
     "child": "Enfant"
   },
+  "membership": {
+    "title": "Groupes par serveur",
+    "all": "Tous les serveurs",
+    "ungrouped": "Aucun groupe visible",
+    "multiple": "Plusieurs groupes",
+    "search": "Rechercher par nom de serveur",
+    "groups": "Groupes visibles",
+    "results": "{{matched}} sur {{total}} serveurs visibles",
+    "noMatches": "Aucun serveur ne correspond à ces filtres.",
+    "empty": "Aucun serveur visible.",
+    "unavailable": "Les listes complètes des serveurs et des groupes sont indisponibles."
+  },
   "groups": {
     "legacyVisibility": "Groupe existant — choisir la visibilité",
     "legacyVisibilityHint": "Ce groupe conserve ses règles d’accès précédentes jusqu’au choix explicite de sa visibilité.",

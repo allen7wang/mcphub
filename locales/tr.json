@@ -658,6 +658,18 @@
     "main": "Ana",
     "child": "Alt"
   },
+  "membership": {
+    "title": "Sunucuya göre grup üyeliği",
+    "all": "Tüm sunucular",
+    "ungrouped": "Görünür grup yok",
+    "multiple": "Birden çok grup",
+    "search": "Sunucu adına göre ara",
+    "groups": "Görünür gruplar",
+    "results": "{{total}} görünür sunucudan {{matched}} tanesi gösteriliyor",
+    "noMatches": "Bu filtrelerle eşleşen sunucu yok.",
+    "empty": "Görünür sunucu yok.",
+    "unavailable": "Sunucu ve grup listelerinin tamamı kullanılamıyor."
+  },
   "groups": {
     "legacyVisibility": "Eski grup — görünürlük seçin",
     "legacyVisibilityHint": "Görünürlüğü açıkça seçene kadar bu grup önceki erişim kurallarını korur.",

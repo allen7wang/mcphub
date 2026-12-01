@@ -659,6 +659,18 @@
     "main": "Principal",
     "child": "Hijo"
   },
+  "membership": {
+    "title": "Grupos por servidor",
+    "all": "Todos los servidores",
+    "ungrouped": "Sin grupo visible",
+    "multiple": "Varios grupos",
+    "search": "Buscar por nombre de servidor",
+    "groups": "Grupos visibles",
+    "results": "{{matched}} de {{total}} servidores visibles",
+    "noMatches": "Ningún servidor coincide con estos filtros.",
+    "empty": "No hay servidores visibles.",
+    "unavailable": "Las listas completas de servidores y grupos no están disponibles."
+  },
   "groups": {
     "legacyVisibility": "Heredada — elige la visibilidad",
     "legacyVisibilityHint": "Este grupo mantiene su acceso de endpoint anterior hasta que elijas explícitamente la visibilidad.",

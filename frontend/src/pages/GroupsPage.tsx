@@ -7,6 +7,7 @@ import { useServerData } from '@/hooks/useServerData';
 import AddGroupForm from '@/components/AddGroupForm';
 import EditGroupForm from '@/components/EditGroupForm';
 import GroupCard from '@/components/GroupCard';
+import { GroupMembershipInventory } from '../components/GroupMembershipInventory.js';
 import GroupImportForm from '@/components/GroupImportForm';
 import TemplateExportForm from '@/components/TemplateExportForm';
 import TemplateImportForm from '@/components/TemplateImportForm';
@@ -19,12 +20,20 @@ const GroupsPage: React.FC = () => {
   const {
     groups,
     loading: groupsLoading,
+    hasLoadedGroups,
     error: groupError,
     setError: setGroupError,
     deleteGroup,
     triggerRefresh,
   } = useGroupData({ refreshOnMount: true });
-  const { allServers } = useServerData({ refreshOnMount: true });
+  const { allServers, hasLoadedServers, isLoading, fetchAttempts, pagination } = useServerData({
+    refreshOnMount: true,
+  });
+  const inventoryAvailable =
+    hasLoadedGroups &&
+    hasLoadedServers &&
+    fetchAttempts === 0 &&
+    allServers.length >= (pagination?.total ?? 0);
   const { groupCosts } = useCostData(JSON.stringify([groups, serverCostRevision(allServers)]));
 
   const [search, setSearch] = useState('');
@@ -87,6 +96,13 @@ const GroupsPage: React.FC = () => {
           </button>
         </div>
       )}
+
+      <GroupMembershipInventory
+        servers={allServers}
+        groups={groups}
+        loading={groupsLoading || isLoading}
+        available={inventoryAvailable}
+      />
 
       {!groupsLoading && groups.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 mb-4">
