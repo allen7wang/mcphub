@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Download, Upload, AlertCircle, X } from 'lucide-react';
+import { Plus, Download, Upload, AlertCircle, Search, X } from 'lucide-react';
 import { Group } from '@/types';
 import { useGroupData } from '@/hooks/useGroupData';
 import { useServerData } from '@/hooks/useServerData';
@@ -12,6 +12,7 @@ import TemplateExportForm from '@/components/TemplateExportForm';
 import TemplateImportForm from '@/components/TemplateImportForm';
 import { serverCostRevision } from '@/utils/costRevision';
 import { useCostData } from '@/hooks/useCostData';
+import { filterGroups } from '@/utils/groupFilters';
 
 const GroupsPage: React.FC = () => {
   const { t } = useTranslation();
@@ -25,6 +26,9 @@ const GroupsPage: React.FC = () => {
   } = useGroupData({ refreshOnMount: true });
   const { allServers } = useServerData({ refreshOnMount: true });
   const { groupCosts } = useCostData(JSON.stringify([groups, serverCostRevision(allServers)]));
+
+  const [search, setSearch] = useState('');
+  const visibleGroups = useMemo(() => filterGroups(groups, search), [groups, search]);
 
   const [editingGroup, setEditingGroup] = useState<Group | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -41,14 +45,14 @@ const GroupsPage: React.FC = () => {
 
   return (
     <div>
-      <div className="flex items-end justify-between gap-4 mb-6">
+      <div className="flex flex-col items-start sm:flex-row sm:items-end justify-between gap-4 mb-6">
         <div>
           <h1 className="hub-h1">{t('pages.groups.title')}</h1>
           <p className="hub-sub">
             <span className="hub-num">{groups.length}</span> {t('nav.groups').toLowerCase()}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button className="hub-btn" onClick={() => setShowImportForm(true)}>
             <Upload size={13} /> {t('groupImport.button')}
           </button>
@@ -84,6 +88,46 @@ const GroupsPage: React.FC = () => {
         </div>
       )}
 
+      {!groupsLoading && groups.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 mb-4">
+          <div
+            className="hub-card flex items-center gap-2 px-2.5 flex-1 min-w-0 focus-within:ring-1 focus-within:ring-[var(--hub-ink-3)]"
+            style={{ height: 34, background: 'var(--hub-surface)', maxWidth: 360 }}
+          >
+            <Search size={14} aria-hidden="true" style={{ color: 'var(--hub-ink-3)' }} />
+            <input
+              type="text"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="min-w-0 flex-1 bg-transparent outline-none text-[13px]"
+              style={{ color: 'var(--hub-ink)' }}
+              placeholder={t('groups.searchPlaceholder')}
+              aria-label={t('groups.searchPlaceholder')}
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="hub-icon-btn sm"
+                aria-label={t('common.clear')}
+              >
+                <X size={13} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          <span
+            role="status"
+            className="hub-mono text-[12px]"
+            style={{ color: 'var(--hub-ink-3)' }}
+          >
+            {t('groups.searchResultsCount', {
+              matched: visibleGroups.length,
+              total: groups.length,
+            })}
+          </span>
+        </div>
+      )}
+
       {groupsLoading ? (
         <div className="hub-card p-6 text-center" style={{ color: 'var(--hub-ink-3)' }}>
           {t('app.loading')}
@@ -92,9 +136,16 @@ const GroupsPage: React.FC = () => {
         <div className="hub-card p-10 text-center" style={{ color: 'var(--hub-ink-3)' }}>
           {t('groups.noGroups')}
         </div>
+      ) : visibleGroups.length === 0 ? (
+        <div className="hub-card p-10 text-center" style={{ color: 'var(--hub-ink-3)' }}>
+          <p>{t('groups.noSearchResults')}</p>
+          <button type="button" className="hub-btn mt-3" onClick={() => setSearch('')}>
+            {t('common.clear')}
+          </button>
+        </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-          {groups.map((group) => (
+          {visibleGroups.map((group) => (
             <GroupCard
               key={group.id}
               group={group}
