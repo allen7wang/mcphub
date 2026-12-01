@@ -1758,6 +1758,24 @@
     "envVarsNeeded": "Variables d'environnement requises — définissez-les avant d'utiliser les serveurs importés :",
     "importResult": "Serveurs : {{serversCreated}} créés, {{serversSkipped}} ignorés. Groupes : {{groupsCreated}} créés, {{groupsSkipped}} ignorés."
   },
+  "budget": {
+    "review": "Revoir le budget du groupe",
+    "report": "Télécharger l’estimation (JSON)",
+    "title": "Budget de contexte du groupe",
+    "scope": "Estimation des tokens initiaux en connexion directe (cl100k). Le budget vaut pour cette modification.",
+    "saved": "Sélection enregistrée",
+    "draft": "Sélection en cours",
+    "change": "Écart",
+    "partial": "Certaines estimations sont indisponibles. ≥ indique le sous-total mesuré.",
+    "limit": "Budget en tokens",
+    "optional": "Facultatif",
+    "reduce30": "Réduire de 30 % par rapport à la sélection enregistrée",
+    "invalid": "Saisissez un entier positif ou nul dans la plage prise en charge.",
+    "over": "Budget dépassé de {{tokens}} tokens",
+    "within": "Budget respecté · {{tokens}} tokens restants",
+    "largest": "Membres mesurés les plus coûteux · sélectionner pour modifier",
+    "inspect": "Modifier {{name}}, {{tokens}} tokens"
+  },
   "cost": {
     "exposed": "Exposé",
     "gross": "Brut",

@@ -17,7 +17,7 @@ const EditGroupForm = ({ group, onEdit, onCancel }: EditGroupFormProps) => {
   const { t } = useTranslation();
   const { updateGroup } = useGroupData();
   const { allServers } = useServerData();
-  const { serverCosts } = useCostData();
+  const { serverCosts, loading: costsLoading } = useCostData();
   const [availableServers, setAvailableServers] = useState<Server[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -140,6 +140,8 @@ const EditGroupForm = ({ group, onEdit, onCancel }: EditGroupFormProps) => {
                   value={formData.servers as IGroupServerConfig[]}
                   onChange={(servers) => setFormData((prev) => ({ ...prev, servers }))}
                   className="border border-[var(--hub-line)] rounded-lg p-4 bg-[var(--hub-bg-2)]"
+                  savedMembers={group.servers}
+                  costsLoading={costsLoading}
                   serverCosts={serverCosts}
                 />
               </div>

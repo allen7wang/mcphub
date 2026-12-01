@@ -1760,6 +1760,24 @@
     "envVarsNeeded": "Required Environment Variables — set these before using the imported servers:",
     "importResult": "Servers: {{serversCreated}} created, {{serversSkipped}} skipped. Groups: {{groupsCreated}} created, {{groupsSkipped}} skipped."
   },
+  "budget": {
+    "review": "Review group budget",
+    "report": "Download estimate (JSON)",
+    "title": "Group context budget",
+    "scope": "Estimated upfront tokens for a Direct connection (cl100k). The budget applies to this edit.",
+    "saved": "Saved selection",
+    "draft": "Draft selection",
+    "change": "Change",
+    "partial": "Some member estimates are unavailable. ≥ marks a subtotal for measured members.",
+    "limit": "Token budget",
+    "optional": "Optional",
+    "reduce30": "Target 30% less than saved",
+    "invalid": "Enter a non-negative whole number within the supported range.",
+    "over": "{{tokens}} tokens over budget",
+    "within": "Within budget · {{tokens}} tokens remaining",
+    "largest": "Largest measured contributors · select to edit",
+    "inspect": "Edit {{name}}, {{tokens}} tokens"
+  },
   "cost": {
     "exposed": "Exposed",
     "gross": "Gross",

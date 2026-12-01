@@ -1,3 +1,5 @@
+import { GroupBudgetPanel } from './GroupBudgetPanel.js';
+import { indexMemberCosts, measureSelection, shortCapabilityName } from '../utils/groupBudget.js';
 import { CapabilitySelection } from './CapabilitySelection.js';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -27,7 +29,9 @@ interface ServerToolConfigProps {
   value: string[] | IGroupServerConfig[];
   onChange: (value: IGroupServerConfig[]) => void;
   className?: string;
-  serverCosts?: ServerCost[];
+  serverCosts: ServerCost[];
+  costsLoading: boolean;
+  savedMembers?: string[] | IGroupServerConfig[];
 }
 
 interface CapabilityItem {
@@ -44,11 +48,15 @@ export const ServerToolConfig: React.FC<ServerToolConfigProps> = ({
   value,
   onChange,
   className,
-  serverCosts = [],
+  serverCosts,
+  costsLoading,
+  savedMembers,
 }) => {
   const { t } = useTranslation();
   const aliasInputId = React.useId();
-  const { nameSeparator, smartRoutingConfig } = useRuntimeSettings();
+  const { nameSeparator, smartRoutingConfig, initialLoading } = useRuntimeSettings();
+  const budgetPanel = React.useRef<HTMLDivElement>(null);
+  const expandButtons = React.useRef(new Map<string, HTMLButtonElement>());
   const [expandedServers, setExpandedServers] = useState<Set<string>>(new Set());
 
   // Normalize current value to IGroupServerConfig[] format
@@ -194,18 +202,13 @@ export const ServerToolConfig: React.FC<ServerToolConfigProps> = ({
     onChange(normalizedValue.map((config) => (config.name === serverName ? nextConfig : config)));
   };
 
-  const normalizeNamedCapability = (serverName: string, name: string) => {
-    const prefix = `${serverName}${nameSeparator}`;
-    return name.startsWith(prefix) ? name.slice(prefix.length) : name;
-  };
-
   const getCapabilityItems = (server: Server, capability: CapabilityKey): CapabilityItem[] => {
     if (capability === 'tools') {
       return (server.tools || [])
         .filter((tool) => tool.enabled !== false)
         .map((tool: Tool) => ({
           key: tool.name,
-          value: normalizeNamedCapability(server.name, tool.name),
+          value: shortCapabilityName(server.name, tool.name, nameSeparator),
           description: tool.description,
           annotations: tool.annotations,
           defaultDescription: tool.defaultDescription,
@@ -218,7 +221,7 @@ export const ServerToolConfig: React.FC<ServerToolConfigProps> = ({
         .filter((prompt) => prompt.enabled !== false)
         .map((prompt: Prompt) => ({
           key: prompt.name,
-          value: normalizeNamedCapability(server.name, prompt.name),
+          value: shortCapabilityName(server.name, prompt.name, nameSeparator),
           description: prompt.description,
         }));
     }
@@ -232,33 +235,25 @@ export const ServerToolConfig: React.FC<ServerToolConfigProps> = ({
       }));
   };
 
-  // Build one nested map (server -> item name -> cost) once per serverCosts change,
-  // so per-render lookups don't rebuild a Map on every call (avoids O(N^2) churn).
-  const serverCostsMap = React.useMemo(() => {
-    const outerMap = new Map<string, Map<string, number>>();
-    serverCosts.forEach((sc) => {
-      const innerMap = new Map<string, number>();
-      sc.items.forEach((i) => innerMap.set(i.name, i.cost));
-      outerMap.set(sc.name, innerMap);
-    });
-    return outerMap;
-  }, [serverCosts]);
+  const catalog = React.useMemo(
+    () => indexMemberCosts(availableServers, serverCosts),
+    [availableServers, serverCosts],
+  );
+  const draft = React.useMemo(
+    () => measureSelection(value, catalog, nameSeparator),
+    [value, catalog, nameSeparator],
+  );
+  const saved = React.useMemo(
+    () => savedMembers && measureSelection(savedMembers, catalog, nameSeparator),
+    [savedMembers, catalog, nameSeparator],
+  );
 
-  const costMapForServer = (serverName: string): Map<string, number> =>
-    serverCostsMap.get(serverName) ?? new Map<string, number>();
-
-  const getSelectedCapabilityCost = (server: Server, capability: CapabilityKey): number => {
-    const costMap = costMapForServer(server.name);
-    return getCapabilityItems(server, capability)
-      .filter((item) => isCapabilityItemSelected(server.name, capability, item.value))
-      .reduce((sum, item) => sum + (costMap.get(item.key) ?? 0), 0);
+  const inspectMember = (name: string) => {
+    setExpandedServers((previous) => new Set(previous).add(name));
+    const button = expandButtons.current.get(name);
+    button?.focus({ preventScroll: true });
+    button?.scrollIntoView({ block: 'center' });
   };
-
-  const getServerSelectedCost = (server: Server): number =>
-    (['tools', 'prompts', 'resources'] as CapabilityKey[]).reduce(
-      (sum, cap) => sum + getSelectedCapabilityCost(server, cap),
-      0,
-    );
 
   const toggleCapabilityItem = (
     serverName: string,
@@ -381,6 +376,14 @@ export const ServerToolConfig: React.FC<ServerToolConfigProps> = ({
 
   return (
     <div className={cn('space-y-4', className)}>
+      <div ref={budgetPanel} tabIndex={-1}>
+        <GroupBudgetPanel
+          saved={saved}
+          draft={draft}
+          loading={costsLoading || initialLoading}
+          onInspect={inspectMember}
+        />
+      </div>
       <div className="space-y-3">
         {availableServers.map((server) => {
           const isSelected = isServerSelected(server.name);
@@ -391,7 +394,7 @@ export const ServerToolConfig: React.FC<ServerToolConfigProps> = ({
           const serverCapabilities = capabilityConfigs.filter(
             ({ key }) => getCapabilityItems(server, key).length > 0,
           );
-          const costMap = costMapForServer(server.name);
+          const memberCost = draft.rows.get(server.name);
 
           return (
             <div
@@ -421,9 +424,9 @@ export const ServerToolConfig: React.FC<ServerToolConfigProps> = ({
                 </div>
 
                 <div className="flex items-center space-x-3">
-                  {getServerSelectedCost(server) > 0 && (
+                  {memberCost && memberCost.total > 0 && (
                     <span className="text-sm text-[var(--hub-ink-3)] hub-mono" title={t('cost.estimate')}>
-                      Σ {formatTokens(getServerSelectedCost(server))}
+                      Σ {formatTokens(memberCost.total)}
                     </span>
                   )}
                   {summaryBadges.map(({ key, count }) => (
@@ -442,6 +445,12 @@ export const ServerToolConfig: React.FC<ServerToolConfigProps> = ({
                   {serverCapabilities.length > 0 && (
                     <button
                       type="button"
+                      ref={(node) => {
+                        if (node) expandButtons.current.set(server.name, node);
+                        else expandButtons.current.delete(server.name);
+                      }}
+                      aria-expanded={isExpanded}
+                      aria-label={t('groups.configureCapabilities') + ' · ' + server.name}
                       className="p-1 text-[var(--hub-ink-3)] hover:text-[var(--hub-ink-2)] transition-colors"
                     >
                       <svg
@@ -465,6 +474,16 @@ export const ServerToolConfig: React.FC<ServerToolConfigProps> = ({
               {isExpanded && serverCapabilities.length > 0 && (
                 <div className="border-t border-[var(--hub-line)] bg-[var(--hub-bg-2)] p-3">
                   <div className="space-y-4">
+                    <button
+                      type="button"
+                      className="hub-btn sm"
+                      onClick={() => {
+                        budgetPanel.current?.focus({ preventScroll: true });
+                        budgetPanel.current?.scrollIntoView({ block: 'start' });
+                      }}
+                    >
+                      {t('budget.review')}
+                    </button>
                     {serverConfig && (
                       <div className="space-y-1" onClick={(e) => e.stopPropagation()}>
                         <label
@@ -520,12 +539,12 @@ export const ServerToolConfig: React.FC<ServerToolConfigProps> = ({
                                     : `(${t(countKey)} ${selectedCount}/${items.length})`}
                                 </span>
                               )}
-                              {serverConfig && getSelectedCapabilityCost(server, key) > 0 && (
+                              {memberCost && memberCost[key] > 0 && (
                                 <span
                                   className="text-xs text-[var(--hub-ink-3)] hub-mono"
                                   title={t('cost.estimate')}
                                 >
-                                  Σ {formatTokens(getSelectedCapabilityCost(server, key))}
+                                  Σ {formatTokens(memberCost[key])}
                                 </span>
                               )}
                               <button
@@ -555,6 +574,7 @@ export const ServerToolConfig: React.FC<ServerToolConfigProps> = ({
                             }
                           >
                             {(item) => {
+                              const itemCost = catalog.get(server.name)?.[key].get(item.key);
                               const isChecked = isCapabilityItemSelected(
                                 server.name,
                                 key,
@@ -615,12 +635,12 @@ export const ServerToolConfig: React.FC<ServerToolConfigProps> = ({
                                         )}
                                       </span>
                                     )}
-                                    {costMap.get(item.key) != null && (
+                                    {itemCost != null && (
                                       <span
                                         className="text-xs text-[var(--hub-ink-3)] hub-mono whitespace-nowrap ml-auto flex-shrink-0"
                                         title={t('cost.estimate')}
                                       >
-                                        Σ {formatTokens(costMap.get(item.key)!)}
+                                        Σ {formatTokens(itemCost)}
                                       </span>
                                     )}
                                   </label>

@@ -1757,6 +1757,24 @@
     "envVarsNeeded": "Gerekli Ortam Değişkenleri — içe aktarılan sunucuları kullanmadan önce bunları ayarlayın:",
     "importResult": "Sunucular: {{serversCreated}} oluşturuldu, {{serversSkipped}} atlandı. Gruplar: {{groupsCreated}} oluşturuldu, {{groupsSkipped}} atlandı."
   },
+  "budget": {
+    "review": "Grup bütçesini incele",
+    "report": "Tahmini indir (JSON)",
+    "title": "Grup bağlam bütçesi",
+    "scope": "Doğrudan bağlantının başlangıç token tahmini (cl100k). Bütçe bu düzenleme için geçerlidir.",
+    "saved": "Kayıtlı seçim",
+    "draft": "Taslak seçim",
+    "change": "Fark",
+    "partial": "Bazı üyelerin tahminleri yok. ≥ yalnızca ölçülen üyelerin ara toplamını gösterir.",
+    "limit": "Token bütçesi",
+    "optional": "İsteğe bağlı",
+    "reduce30": "Kayıtlı seçimden %30 daha az hedefle",
+    "invalid": "Desteklenen aralıkta negatif olmayan bir tam sayı girin.",
+    "over": "Bütçe {{tokens}} token aşıldı",
+    "within": "Bütçe içinde · {{tokens}} token kaldı",
+    "largest": "En fazla token kullanan ölçülmüş üyeler · düzenlemek için seçin",
+    "inspect": "{{name}} üyesini düzenle, {{tokens}} token"
+  },
   "cost": {
     "exposed": "Gösterilen",
     "gross": "Toplam",

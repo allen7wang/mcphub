@@ -1760,6 +1760,24 @@
     "envVarsNeeded": "Các Biến Môi trường cần thiết — hãy cấu hình chúng trước khi sử dụng các máy chủ vừa nhập:",
     "importResult": "Máy chủ: {{serversCreated}} đã tạo, {{serversSkipped}} bỏ qua. Nhóm: {{groupsCreated}} đã tạo, {{groupsSkipped}} bỏ qua."
   },
+  "budget": {
+    "review": "Xem lại ngân sách nhóm",
+    "report": "Tải ước tính (JSON)",
+    "title": "Ngân sách ngữ cảnh của nhóm",
+    "scope": "Ước tính số token ban đầu cho kết nối trực tiếp (cl100k). Ngân sách áp dụng cho lần chỉnh sửa này.",
+    "saved": "Lựa chọn đã lưu",
+    "draft": "Lựa chọn hiện tại",
+    "change": "Thay đổi",
+    "partial": "Một số thành viên chưa có ước tính. ≥ biểu thị tổng phụ của các thành viên đã đo.",
+    "limit": "Ngân sách token",
+    "optional": "Không bắt buộc",
+    "reduce30": "Giảm 30% so với lựa chọn đã lưu",
+    "invalid": "Nhập số nguyên không âm trong phạm vi được hỗ trợ.",
+    "over": "Vượt ngân sách {{tokens}} token",
+    "within": "Trong ngân sách · còn {{tokens}} token",
+    "largest": "Thành viên đã đo dùng nhiều token nhất · chọn để sửa",
+    "inspect": "Sửa {{name}}, {{tokens}} token"
+  },
   "cost": {
     "exposed": "Được cung cấp (Exposed)",
     "gross": "Tổng (Gross)",

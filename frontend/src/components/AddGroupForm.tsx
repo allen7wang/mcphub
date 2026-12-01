@@ -16,7 +16,7 @@ const AddGroupForm = ({ onAdd, onCancel }: AddGroupFormProps) => {
   const { t } = useTranslation();
   const { createGroup } = useGroupData();
   const { allServers } = useServerData();
-  const { serverCosts } = useCostData();
+  const { serverCosts, loading: costsLoading } = useCostData();
   const [availableServers, setAvailableServers] = useState<Server[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -135,6 +135,7 @@ const AddGroupForm = ({ onAdd, onCancel }: AddGroupFormProps) => {
                   value={formData.servers as IGroupServerConfig[]}
                   onChange={(servers) => setFormData((prev) => ({ ...prev, servers }))}
                   className="border border-[var(--hub-line)] rounded-lg p-4 bg-[var(--hub-bg-2)]"
+                  costsLoading={costsLoading}
                   serverCosts={serverCosts}
                 />
               </div>
