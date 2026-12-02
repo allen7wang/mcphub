@@ -1,4 +1,5 @@
 import { Repository, Between, Like, FindOptionsWhere } from 'typeorm';
+import { activityUsageWindow } from '../../types/activityUsage.js';
 import { Activity } from '../entities/Activity.js';
 import { getAppDataSource } from '../connection.js';
 import { IActivityFilter, IActivityStats } from '../../types/index.js';
@@ -85,63 +86,40 @@ export class ActivityRepository {
    * Get activity statistics
    */
   async getStats(filter?: IActivityFilter): Promise<IActivityStats> {
-    const where = this.buildWhereClause(filter);
-
-    // Get total count
-    const totalCalls = await this.repository.count({ where });
-
-    // Get success count
-    const successWhere = { ...where, status: 'success' };
-    const successCount = await this.repository.count({ where: successWhere });
-
-    // Get error count
-    const errorWhere = { ...where, status: 'error' };
-    const errorCount = await this.repository.count({ where: errorWhere });
-
-    // Get average duration using query builder for more complex aggregation
-    let avgDuration = 0;
-    if (totalCalls > 0) {
-      const qb = this.repository.createQueryBuilder('activity');
-
-      // Apply filters to query builder
-      if (filter?.server) {
-        qb.andWhere('activity.server LIKE :server', { server: `%${filter.server}%` });
-      }
-      if (filter?.tool) {
-        qb.andWhere('activity.tool LIKE :tool', { tool: `%${filter.tool}%` });
-      }
-      if (filter?.status) {
-        qb.andWhere('activity.status = :status', { status: filter.status });
-      }
-      if (filter?.group) {
-        qb.andWhere('activity.group_name LIKE :group', { group: `%${filter.group}%` });
-      }
-      if (filter?.username) {
-        qb.andWhere('activity.username LIKE :username', { username: `%${filter.username}%` });
-      }
-      if (filter?.keyId) {
-        qb.andWhere('activity.key_id = :keyId', { keyId: filter.keyId });
-      }
-      if (filter?.keyName) {
-        qb.andWhere('activity.key_name LIKE :keyName', { keyName: `%${filter.keyName}%` });
-      }
-      if (filter?.startDate && filter?.endDate) {
-        qb.andWhere('activity.timestamp BETWEEN :startDate AND :endDate', {
-          startDate: filter.startDate,
-          endDate: filter.endDate,
-        });
-      }
-
-      const result = await qb.select('AVG(activity.duration)', 'avgDuration').getRawOne();
-
-      avgDuration = Math.round(parseFloat(result?.avgDuration || '0'));
-    }
+    const { status, ...otherFilters } = filter ?? {};
+    const { start, midpoint, end } = activityUsageWindow(new Date());
+    // The existing success/error facets cover both statuses even when one is selected.
+    const selected = status ? 'activity.status = :selectedStatus' : 'TRUE';
+    const before = 'activity.timestamp >= :start AND activity.timestamp < :midpoint';
+    const after = 'activity.timestamp >= :midpoint AND activity.timestamp < :end';
+    const inWindow = 'activity.timestamp >= :start AND activity.timestamp < :end';
+    const aggregate = await this.repository
+      .createQueryBuilder('activity')
+      .where(this.buildWhereClause(otherFilters))
+      .select(`COUNT(*) FILTER (WHERE ${selected})`, 'totalCalls')
+      .addSelect("COUNT(*) FILTER (WHERE activity.status = 'success')", 'successCount')
+      .addSelect("COUNT(*) FILTER (WHERE activity.status = 'error')", 'errorCount')
+      .addSelect(`AVG(activity.duration) FILTER (WHERE ${selected})`, 'avgDuration')
+      .addSelect(`COUNT(*) FILTER (WHERE ${selected} AND ${before})`, 'previousWeekCalls')
+      .addSelect(`COUNT(*) FILTER (WHERE ${selected} AND ${after})`, 'lastWeekCalls')
+      .addSelect(
+        `COUNT(DISTINCT activity.server) FILTER (WHERE ${selected} AND ${inWindow})`,
+        'activeServers',
+      )
+      .setParameters({ selectedStatus: status, start, midpoint, end })
+      .getRawOne();
 
     return {
-      totalCalls,
-      successCount,
-      errorCount,
-      avgDuration,
+      totalCalls: Number(aggregate.totalCalls),
+      successCount: Number(aggregate.successCount),
+      errorCount: Number(aggregate.errorCount),
+      avgDuration: Math.round(Number(aggregate.avgDuration)),
+      usageReview: {
+        endExclusive: end.toISOString().slice(0, 10),
+        previousWeekCalls: Number(aggregate.previousWeekCalls),
+        lastWeekCalls: Number(aggregate.lastWeekCalls),
+        activeServers: Number(aggregate.activeServers),
+      },
     };
   }
 

@@ -1699,6 +1699,16 @@
     "confirmDelete": "Delete Resource",
     "deleteWarning": "Are you sure you want to delete the resource \"{{name}}\"? This action cannot be undone."
   },
+  "usageReview": {
+    "title": "Two-week usage review",
+    "download": "Download summary",
+    "scope": "Recorded activity for the last 14 complete UTC days.",
+    "filtered": "Matching activity for the last 14 complete UTC days. Current filters apply.",
+    "calls": "Recorded calls",
+    "servers": "Distinct active servers",
+    "clients": "Counting clients separately requires a client identifier. The activity log records tool calls.",
+    "unavailable": "Two-week statistics are unavailable."
+  },
   "activity": {
     "title": "Activity",
     "totalCalls": "Total Calls",

@@ -1697,6 +1697,16 @@
     "confirmDelete": "Supprimer la ressource",
     "deleteWarning": "Êtes-vous sûr de vouloir supprimer la ressource \"{{name}}\" ? Cette action est irréversible."
   },
+  "usageReview": {
+    "title": "Bilan sur deux semaines",
+    "download": "Télécharger le bilan",
+    "scope": "Activité enregistrée sur les 14 derniers jours UTC complets.",
+    "filtered": "Activité des 14 derniers jours UTC complets correspondant aux filtres appliqués.",
+    "calls": "Appels enregistrés",
+    "servers": "Serveurs actifs distincts",
+    "clients": "Le journal recense les appels aux outils. Le décompte des clients nécessite un identifiant de client.",
+    "unavailable": "Les statistiques sur deux semaines sont indisponibles."
+  },
   "activity": {
     "title": "Activité",
     "totalCalls": "Total des appels",

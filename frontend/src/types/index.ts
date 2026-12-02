@@ -818,6 +818,7 @@ export interface Activity {
 }
 
 export interface ActivityStats {
+  usageReview?: import('../../../src/types/activityUsage.js').ActivityUsageReview;
   totalCalls: number;
   successCount: number;
   errorCount: number;

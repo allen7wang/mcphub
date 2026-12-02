@@ -1701,6 +1701,16 @@
     "confirmDelete": "删除资源",
     "deleteWarning": "确定要删除资源 \"{{name}}\" 吗？此操作无法撤销。"
   },
+  "usageReview": {
+    "title": "两周用量盘点",
+    "download": "下载汇总",
+    "scope": "统计最近 14 个完整 UTC 日内已记录的调用。",
+    "filtered": "统计最近 14 个完整 UTC 日内符合当前筛选条件的调用。",
+    "calls": "已记录调用次数",
+    "servers": "活跃服务器数（去重）",
+    "clients": "活动日志按工具调用记录；统计客户端数量需要独立的客户端标识。",
+    "unavailable": "暂时无法获取两周统计。"
+  },
   "activity": {
     "title": "活动",
     "totalCalls": "总调用次数",

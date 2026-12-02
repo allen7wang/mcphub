@@ -1000,6 +1000,7 @@ export interface IActivity {
 
 // Activity statistics interface
 export interface IActivityStats {
+  usageReview: import('./activityUsage.js').ActivityUsageReview;
   totalCalls: number;
   successCount: number;
   errorCount: number;

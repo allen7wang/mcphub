@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Activity,
@@ -14,6 +14,7 @@ import {
   getActivityFilterOptions,
   deleteOldActivities,
 } from '@/services/activityService';
+import { ActivityUsagePanel } from '../components/ActivityUsagePanel.js';
 import Pagination from '@/components/ui/Pagination';
 
 // Pagination info type
@@ -55,47 +56,54 @@ const ActivityPage: React.FC = () => {
   const [searchUsername, setSearchUsername] = useState('');
   const [searchKeyName, setSearchKeyName] = useState('');
 
-  // Fetch data
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      // Use appliedFilters directly for fetching
-      const currentFilter = { ...appliedFilters };
-
-      // Fetch activities, stats, and filter options in parallel
-      const [activitiesRes, statsRes, optionsRes] = await Promise.all([
-        getActivities(currentPage, itemsPerPage, currentFilter),
-        getActivityStats(currentFilter),
-        getActivityFilterOptions(),
-      ]);
-
-      if (activitiesRes?.success && Array.isArray(activitiesRes.data)) {
-        setActivities(activitiesRes.data);
-        if (activitiesRes.pagination) {
-          setPagination(activitiesRes.pagination);
-        }
-      }
-
-      if (statsRes?.success && statsRes.data) {
-        setStats(statsRes.data);
-      }
-
-      if (optionsRes?.success && optionsRes.data) {
-        setFilterOptions(optionsRes.data);
-      }
-    } catch (err) {
-      console.error('Error fetching activity data:', err);
-      setError(t('activity.fetchError'));
-    } finally {
-      setIsLoading(false);
-    }
-  }, [currentPage, itemsPerPage, appliedFilters, t]);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    let active = true;
+
+    const fetchData = async () => {
+      setIsLoading(true);
+      setStats(null);
+      setError(null);
+
+      try {
+        // Fetch activities, stats, and filter options in parallel
+        const [activitiesRes, statsRes, optionsRes] = await Promise.all([
+          getActivities(currentPage, itemsPerPage, appliedFilters),
+          getActivityStats(appliedFilters),
+          getActivityFilterOptions(),
+        ]);
+
+        if (!active) return;
+
+        if (activitiesRes?.success && Array.isArray(activitiesRes.data)) {
+          setActivities(activitiesRes.data);
+          if (activitiesRes.pagination) {
+            setPagination(activitiesRes.pagination);
+          }
+        }
+
+        if (statsRes?.success && statsRes.data) {
+          setStats(statsRes.data);
+        }
+
+        if (optionsRes?.success && optionsRes.data) {
+          setFilterOptions(optionsRes.data);
+        }
+      } catch (err) {
+        if (!active) return;
+        console.error('Error fetching activity data:', err);
+        setError(t('activity.fetchError'));
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    };
+
+    void fetchData();
+    return () => {
+      active = false;
+    };
+  }, [currentPage, itemsPerPage, appliedFilters, refreshKey, t]);
 
   useEffect(() => {
     if (!pagination) {
@@ -131,7 +139,7 @@ const ActivityPage: React.FC = () => {
       const response = await deleteOldActivities(30);
       if (response?.success) {
         alert(t('activity.cleanupSuccess', { count: response.data?.deletedCount || 0 }));
-        fetchData();
+        setRefreshKey((key) => key + 1);
       }
     } catch (err) {
       console.error('Error cleaning up activities:', err);
@@ -858,6 +866,11 @@ const ActivityPage: React.FC = () => {
         <>
           {renderStats()}
           {renderFilters()}
+          <ActivityUsagePanel
+            review={stats?.usageReview}
+            filtered={Object.keys(appliedFilters).length > 0}
+            loading={isLoading}
+          />
           {renderActivityTable()}
 
           {/* Pagination */}

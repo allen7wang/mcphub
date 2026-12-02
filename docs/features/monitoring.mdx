@@ -85,6 +85,8 @@ When MCPHub runs against PostgreSQL (see [Database Configuration](/configuration
 | `GET /api/activities/:id` | Full record including request input and response output. |
 | `DELETE /api/activities/cleanup` | Delete activities older than a configured retention threshold. |
 
+The admin Activity page includes a two-week usage review from the existing stats response. The `usageReview` field reports `previousWeekCalls`, `lastWeekCalls` and `activeServers` (distinct across both weeks). Its `endExclusive` field is the UTC date immediately after the 14 complete days reviewed. The counts follow the applied activity filters across all pages. The local JSON download contains the period, counts and a flag indicating whether filters were applied. Counting distinct clients requires a client identifier, which the activity log does not collect.
+
 In file mode these endpoints return `404` and the dashboard hides the Activity page.
 
 ## Process-level metrics

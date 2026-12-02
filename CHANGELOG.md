@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0-local.1 — Two-week activity review
+
+- In **Activity**, compare recorded tool calls for the last two complete seven-day periods (UTC) and see the number of distinct servers used across both. The review covers all matching activity, across pages, and follows the applied filters.
+- Download the dated counts as a local JSON report. It records whether filters were applied and contains only aggregate data. Older backends display an unavailable state.
+
 ## 1.5.0-local.1 — Server group membership
 
 - Open **Groups → Group membership by server** to see which visible groups contain each visible server. Filter for servers in no visible group or in multiple groups, and search the inventory by server name. The inventory includes disabled servers and recognizes legacy and current group configurations.

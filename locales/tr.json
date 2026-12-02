@@ -1696,6 +1696,16 @@
     "confirmDelete": "Kaynağı Sil",
     "deleteWarning": "\"{{name}}\" kaynağını silmek istediğinizden emin misiniz? Bu işlem geri alınamaz."
   },
+  "usageReview": {
+    "title": "İki haftalık kullanım özeti",
+    "download": "Özeti indir",
+    "scope": "UTC cinsinden tamamlanmış son 14 gündeki kayıtlı etkinlik.",
+    "filtered": "UTC cinsinden tamamlanmış son 14 günde uygulanan filtrelere uyan etkinlik.",
+    "calls": "Kayıtlı çağrılar",
+    "servers": "Benzersiz etkin sunucular",
+    "clients": "Etkinlik günlüğü araç çağrılarını kaydeder. İstemcileri saymak için istemci kimliği gerekir.",
+    "unavailable": "İki haftalık istatistikler kullanılamıyor."
+  },
   "activity": {
     "title": "Etkinlik",
     "totalCalls": "Toplam çağrı",

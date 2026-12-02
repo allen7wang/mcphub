@@ -1699,6 +1699,16 @@
     "confirmDelete": "Xóa Tài nguyên",
     "deleteWarning": "Bạn có chắc chắn muốn xóa tài nguyên \"{{name}}\"? Hành động này không thể hoàn tác."
   },
+  "usageReview": {
+    "title": "Tổng kết sử dụng hai tuần",
+    "download": "Tải bản tổng kết",
+    "scope": "Hoạt động được ghi nhận trong 14 ngày UTC trọn vẹn gần nhất.",
+    "filtered": "Hoạt động khớp với bộ lọc hiện tại trong 14 ngày UTC trọn vẹn gần nhất.",
+    "calls": "Lượt gọi đã ghi nhận",
+    "servers": "Số máy chủ hoạt động riêng biệt",
+    "clients": "Nhật ký ghi nhận các lượt gọi công cụ. Việc đếm máy khách cần có mã định danh máy khách.",
+    "unavailable": "Chưa có số liệu thống kê hai tuần."
+  },
   "activity": {
     "title": "Hoạt động",
     "totalCalls": "Tổng số lệnh gọi",

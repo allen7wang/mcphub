@@ -1699,6 +1699,16 @@
     "confirmDelete": "Eliminar recurso",
     "deleteWarning": "¿Seguro que quieres eliminar el recurso \"{{name}}\"? Esta acción no se puede deshacer."
   },
+  "usageReview": {
+    "title": "Resumen de uso de dos semanas",
+    "download": "Descargar resumen",
+    "scope": "Actividad registrada en los últimos 14 días UTC completos.",
+    "filtered": "Actividad de los últimos 14 días UTC completos que coincide con los filtros aplicados.",
+    "calls": "Llamadas registradas",
+    "servers": "Servidores activos distintos",
+    "clients": "El registro cuenta llamadas a herramientas. Contar clientes requiere un identificador de cliente.",
+    "unavailable": "Las estadísticas de dos semanas no están disponibles."
+  },
   "activity": {
     "title": "Actividad",
     "totalCalls": "Llamadas totales",
