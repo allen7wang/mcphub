@@ -659,6 +659,18 @@
     "main": "Principal",
     "child": "Hijo"
   },
+  "groupConnections": {
+    "title": "Conexiones por grupo",
+    "scope": "Se incluyen solo los miembros visibles. Los servidores bajo demanda pueden estar desconectados mientras están inactivos.",
+    "filter": "Filtrar grupos por estado de miembro",
+    "all": "Todos los grupos",
+    "disconnected": "Desconectado",
+    "unknown": "Estado desconocido",
+    "empty": "Sin miembros visibles",
+    "connected": "{{connected}} de {{total}} conectados",
+    "noGroups": "No hay grupos visibles.",
+    "noMatches": "Ningún grupo visible coincide con este filtro."
+  },
   "membership": {
     "title": "Grupos por servidor",
     "all": "Todos los servidores",

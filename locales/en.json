@@ -659,6 +659,18 @@
     "main": "Main",
     "child": "Child"
   },
+  "groupConnections": {
+    "title": "Group connections",
+    "scope": "Only visible members are included. On-demand servers can be disconnected while idle.",
+    "filter": "Groups with member state",
+    "all": "All groups",
+    "disconnected": "Disconnected",
+    "unknown": "Unknown status",
+    "empty": "No visible members",
+    "connected": "{{connected}} of {{total}} connected",
+    "noGroups": "No groups are visible.",
+    "noMatches": "No visible groups match this filter."
+  },
   "membership": {
     "title": "Group membership by server",
     "all": "All servers",

@@ -5,6 +5,10 @@ description: 'What MCPHub exposes for health checks, logs, and activity tracking
 
 MCPHub exposes health checks, an optional Prometheus metrics endpoint, logs, and activity tracking. OpenTelemetry exporters and alerting pipelines are not bundled.
 
+## Group connections on the dashboard
+
+Filter **Dashboard → Group connections** by a member state to find the visible groups containing that state. Expand a group to see each visible member and its latest reported state. Disabled members count separately from disconnected members. On-demand servers can be disconnected while idle. If either list is incomplete, the overview shows its availability status.
+
 ## Health endpoint
 
 `GET /health` — public, no authentication.

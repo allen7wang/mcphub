@@ -658,6 +658,18 @@
     "main": "Ana",
     "child": "Alt"
   },
+  "groupConnections": {
+    "title": "Gruplara göre bağlantılar",
+    "scope": "Yalnızca görünür üyeler sayılır. İstek üzerine başlatılan sunucular boşta kaldığında bağlantısı kesilmiş görünebilir.",
+    "filter": "Grupları üye durumuna göre filtrele",
+    "all": "Tüm gruplar",
+    "disconnected": "Bağlantı kesildi",
+    "unknown": "Durum bilinmiyor",
+    "empty": "Görünür üye yok",
+    "connected": "{{total}} üyeden {{connected}} tanesi bağlı",
+    "noGroups": "Görünür grup yok.",
+    "noMatches": "Bu filtreyle eşleşen görünür grup yok."
+  },
   "membership": {
     "title": "Sunucuya göre grup üyeliği",
     "all": "Tüm sunucular",

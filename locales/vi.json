@@ -659,6 +659,18 @@
     "main": "Chính",
     "child": "Con"
   },
+  "groupConnections": {
+    "title": "Kết nối theo nhóm",
+    "scope": "Chỉ tính các thành viên hiển thị. Máy chủ khởi động theo yêu cầu có thể ngắt kết nối khi nhàn rỗi.",
+    "filter": "Lọc nhóm theo trạng thái thành viên",
+    "all": "Tất cả nhóm",
+    "disconnected": "Đã ngắt kết nối",
+    "unknown": "Chưa rõ trạng thái",
+    "empty": "Không có thành viên hiển thị",
+    "connected": "Đã kết nối {{connected}} / {{total}}",
+    "noGroups": "Không có nhóm nào hiển thị.",
+    "noMatches": "Không có nhóm hiển thị nào khớp với bộ lọc."
+  },
   "membership": {
     "title": "Nhóm theo máy chủ",
     "all": "Tất cả máy chủ",

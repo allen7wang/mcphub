@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.0-local.1 — Group connections on the dashboard
+
+- Open **Dashboard → Group connections** to see how many visible member servers are connected in each group. Filter groups by a member's reported state, then expand a group to inspect its members. Disabled servers are listed separately, and a disconnected server may be idle between on-demand calls.
+- The overview follows the lists already loaded by the dashboard, including changes received through its normal refresh cycle. Incomplete lists display an unavailable state.
+
 ## 1.6.0-local.1 — Two-week activity review
 
 - In **Activity**, compare recorded tool calls for the last two complete seven-day periods (UTC) and see the number of distinct servers used across both. The review covers all matching activity, across pages, and follows the applied filters.

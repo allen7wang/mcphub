@@ -9,6 +9,7 @@ import { useRuntimeSettings } from '@/hooks/useSettingsData';
 import { useCostData } from '@/hooks/useCostData';
 import { formatTokens } from '@/utils/contextCost';
 import { Server } from '@/types';
+import { GroupConnections } from '../components/GroupConnections.js';
 import { EndpointCopy } from '@/components/ui/EndpointCopy';
 import { ServerStatusDot } from '@/components/ui/StatusDot';
 
@@ -81,12 +82,13 @@ const DashboardPage: React.FC = () => {
     setError,
     isLoading,
     hasLoadedServers,
+    hasCompleteServerList,
     fetchAttempts,
     triggerRefresh,
   } = useServerData({
     refreshOnMount: true,
   });
-  const { groups, loading: groupsLoading } = useGroupData({ refreshOnMount: true });
+  const { groups, loading: groupsLoading, hasLoadedGroups } = useGroupData({ refreshOnMount: true });
   const { installConfig, initialLoading: settingsLoading } = useRuntimeSettings();
   const { serverCosts, loading: costsLoading } = useCostData();
 
@@ -228,6 +230,13 @@ const DashboardPage: React.FC = () => {
           />
         </div>
       )}
+
+      <GroupConnections
+        groups={groups}
+        servers={allServers}
+        loading={isLoading || groupsLoading}
+        available={hasLoadedGroups && hasCompleteServerList}
+      />
 
       {/* Recent servers */}
       {allServers.length > 0 && !showSkeleton && (

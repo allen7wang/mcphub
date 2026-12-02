@@ -661,6 +661,18 @@
     "main": "主",
     "child": "子"
   },
+  "groupConnections": {
+    "title": "分组连接概览",
+    "scope": "仅统计可见成员。按需启动的服务器在空闲时也可能显示为未连接。",
+    "filter": "按成员状态筛选分组",
+    "all": "全部分组",
+    "disconnected": "未连接",
+    "unknown": "状态未知",
+    "empty": "无可见成员",
+    "connected": "已连接 {{connected}} / {{total}}",
+    "noGroups": "暂无可见分组。",
+    "noMatches": "没有符合此条件的可见分组。"
+  },
   "membership": {
     "title": "按服务器查看所属分组",
     "all": "全部服务器",

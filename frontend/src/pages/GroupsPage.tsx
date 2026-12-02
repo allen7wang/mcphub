@@ -26,14 +26,7 @@ const GroupsPage: React.FC = () => {
     deleteGroup,
     triggerRefresh,
   } = useGroupData({ refreshOnMount: true });
-  const { allServers, hasLoadedServers, isLoading, fetchAttempts, pagination } = useServerData({
-    refreshOnMount: true,
-  });
-  const inventoryAvailable =
-    hasLoadedGroups &&
-    hasLoadedServers &&
-    fetchAttempts === 0 &&
-    allServers.length >= (pagination?.total ?? 0);
+  const { allServers, hasCompleteServerList, isLoading } = useServerData({ refreshOnMount: true });
   const { groupCosts } = useCostData(JSON.stringify([groups, serverCostRevision(allServers)]));
 
   const [search, setSearch] = useState('');
@@ -101,7 +94,7 @@ const GroupsPage: React.FC = () => {
         servers={allServers}
         groups={groups}
         loading={groupsLoading || isLoading}
-        available={inventoryAvailable}
+        available={hasLoadedGroups && hasCompleteServerList}
       />
 
       {!groupsLoading && groups.length > 0 && (

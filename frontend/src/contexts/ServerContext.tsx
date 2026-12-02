@@ -48,6 +48,7 @@ interface ServerContextType {
   setError: (error: string | null) => void;
   isLoading: boolean;
   hasLoadedServers: boolean;
+  hasCompleteServerList: boolean;
   fetchAttempts: number;
   pagination: PaginationInfo | null;
   currentPage: number;
@@ -444,6 +445,8 @@ export const ServerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setError,
     isLoading: isInitialLoading,
     hasLoadedServers,
+    hasCompleteServerList:
+      hasLoadedServers && fetchAttempts === 0 && allServers.length >= (pagination?.total ?? 0),
     fetchAttempts,
     pagination,
     currentPage,
