@@ -1708,6 +1708,21 @@
     "confirmDelete": "Kaynağı Sil",
     "deleteWarning": "\"{{name}}\" kaynağını silmek istediğinizden emin misiniz? Bu işlem geri alınamaz."
   },
+  "usageAssessment": {
+    "title": "Ağ geçidi kullanımını değerlendir",
+    "rule": "Hedefler her hafta {{callsPerWeek}} kayıtlı çağrı ve iki haftada toplam {{clientsInPeriod}} farklı istemcidir.",
+    "clients": "Kullanılan farklı istemci sayısı",
+    "hint": "Bu 14 gün için kendi sayımınızı girin. Etkinlik günlüğü çağrıları ve sunucuları sayar. Girdiğiniz değer bu sayfada kalır.",
+    "clearFilters": "Ağ geçidinin tamamını değerlendirmek için etkinlik filtrelerini temizleyin.",
+    "invalid": "Desteklenen aralıkta sıfır veya daha büyük bir tam sayı girin.",
+    "pending": "Sayı bekleniyor",
+    "reached": "Hedefe ulaşıldı",
+    "short": "{{amount}} eksik",
+    "incomplete": "Değerlendirmeyi tamamlamak için istemci sayısını girin.",
+    "belowTarget": "En az bir hedefe ulaşılamadı.",
+    "met": "Üç hedefe de ulaşıldı.",
+    "download": "Değerlendirmeyi indir"
+  },
   "usageReview": {
     "title": "İki haftalık kullanım özeti",
     "download": "Özeti indir",

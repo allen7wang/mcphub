@@ -91,6 +91,8 @@ When MCPHub runs against PostgreSQL (see [Database Configuration](/configuration
 
 The admin Activity page includes a two-week usage review from the existing stats response. The `usageReview` field reports `previousWeekCalls`, `lastWeekCalls` and `activeServers` (distinct across both weeks). Its `endExclusive` field is the UTC date immediately after the 14 complete days reviewed. The counts follow the applied activity filters across all pages. The local JSON download contains the period, counts and a flag indicating whether filters were applied. Counting distinct clients requires a client identifier, which the activity log does not collect.
 
+Open **Assess gateway usage** with activity filters cleared. Enter the number of distinct client applications you used during the displayed 14 days, counting each once across both weeks. The assessment compares each week's recorded calls with a target of 50 and the client count with a target of 3. The client count stays in memory for this page and reporting period. **Download assessment** saves the dates, recorded counts, self-reported client count, targets, shortfalls and outcome as JSON. A blank client count leaves the assessment incomplete. Enter 0 to record an observed zero.
+
 In file mode these endpoints return `404` and the dashboard hides the Activity page.
 
 ## Process-level metrics

@@ -1711,6 +1711,21 @@
     "confirmDelete": "Delete Resource",
     "deleteWarning": "Are you sure you want to delete the resource \"{{name}}\"? This action cannot be undone."
   },
+  "usageAssessment": {
+    "title": "Assess gateway usage",
+    "rule": "Targets for this review are {{callsPerWeek}} recorded calls in each week and {{clientsInPeriod}} distinct clients across both weeks.",
+    "clients": "Distinct clients used",
+    "hint": "Enter your count for these 14 days. The activity log counts calls and servers. Your entry stays on this page.",
+    "clearFilters": "Clear the activity filters to assess usage across the whole gateway.",
+    "invalid": "Enter a whole number of zero or more within the supported range.",
+    "pending": "Awaiting count",
+    "reached": "Target met",
+    "short": "Short by {{amount}}",
+    "incomplete": "Enter the client count to complete the assessment.",
+    "belowTarget": "Usage is below one or more targets.",
+    "met": "Usage meets all three targets.",
+    "download": "Download assessment"
+  },
   "usageReview": {
     "title": "Two-week usage review",
     "download": "Download summary",

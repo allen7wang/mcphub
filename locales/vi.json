@@ -1711,6 +1711,21 @@
     "confirmDelete": "Xóa Tài nguyên",
     "deleteWarning": "Bạn có chắc chắn muốn xóa tài nguyên \"{{name}}\"? Hành động này không thể hoàn tác."
   },
+  "usageAssessment": {
+    "title": "Đánh giá mức sử dụng cổng",
+    "rule": "Mục tiêu là {{callsPerWeek}} lượt gọi được ghi nhận mỗi tuần và {{clientsInPeriod}} ứng dụng khách khác nhau trong cả hai tuần.",
+    "clients": "Số ứng dụng khách khác nhau đã dùng",
+    "hint": "Nhập số bạn đếm được trong 14 ngày này. Nhật ký chỉ đếm lượt gọi và máy chủ. Số bạn nhập chỉ được giữ trên trang này.",
+    "clearFilters": "Xóa bộ lọc hoạt động để đánh giá toàn bộ cổng.",
+    "invalid": "Nhập một số nguyên không âm trong phạm vi được hỗ trợ.",
+    "pending": "Chờ nhập số",
+    "reached": "Đạt mục tiêu",
+    "short": "Còn thiếu {{amount}}",
+    "incomplete": "Nhập số ứng dụng khách để hoàn tất đánh giá.",
+    "belowTarget": "Có ít nhất một mục tiêu chưa đạt.",
+    "met": "Đã đạt cả ba mục tiêu.",
+    "download": "Tải bản đánh giá"
+  },
   "usageReview": {
     "title": "Tổng kết sử dụng hai tuần",
     "download": "Tải bản tổng kết",

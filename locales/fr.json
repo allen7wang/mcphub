@@ -1709,6 +1709,21 @@
     "confirmDelete": "Supprimer la ressource",
     "deleteWarning": "Êtes-vous sûr de vouloir supprimer la ressource \"{{name}}\" ? Cette action est irréversible."
   },
+  "usageAssessment": {
+    "title": "Évaluer l’utilisation de la passerelle",
+    "rule": "Les objectifs sont de {{callsPerWeek}} appels enregistrés par semaine et de {{clientsInPeriod}} clients distincts sur les deux semaines.",
+    "clients": "Clients distincts utilisés",
+    "hint": "Saisissez votre décompte pour ces 14 jours. Le journal compte les appels et les serveurs. Votre saisie reste sur cette page.",
+    "clearFilters": "Effacez les filtres d’activité pour évaluer toute la passerelle.",
+    "invalid": "Saisissez un entier positif ou nul dans la plage prise en charge.",
+    "pending": "En attente",
+    "reached": "Objectif atteint",
+    "short": "Il manque {{amount}}",
+    "incomplete": "Saisissez le nombre de clients pour terminer l’évaluation.",
+    "belowTarget": "Au moins un objectif reste à atteindre.",
+    "met": "Les trois objectifs sont atteints.",
+    "download": "Télécharger l’évaluation"
+  },
   "usageReview": {
     "title": "Bilan sur deux semaines",
     "download": "Télécharger le bilan",

@@ -1711,6 +1711,21 @@
     "confirmDelete": "Eliminar recurso",
     "deleteWarning": "¿Seguro que quieres eliminar el recurso \"{{name}}\"? Esta acción no se puede deshacer."
   },
+  "usageAssessment": {
+    "title": "Evaluar el uso de la pasarela",
+    "rule": "Los objetivos son {{callsPerWeek}} llamadas registradas cada semana y {{clientsInPeriod}} clientes distintos a lo largo de las dos semanas.",
+    "clients": "Clientes distintos utilizados",
+    "hint": "Introduce tu recuento de estos 14 días. El registro cuenta llamadas y servidores. El dato introducido queda en esta página.",
+    "clearFilters": "Borra los filtros de actividad para evaluar toda la pasarela.",
+    "invalid": "Introduce un número entero no negativo dentro del intervalo admitido.",
+    "pending": "Pendiente",
+    "reached": "Objetivo alcanzado",
+    "short": "Faltan {{amount}}",
+    "incomplete": "Introduce el número de clientes para completar la evaluación.",
+    "belowTarget": "Queda al menos un objetivo por alcanzar.",
+    "met": "Se han alcanzado los tres objetivos.",
+    "download": "Descargar evaluación"
+  },
   "usageReview": {
     "title": "Resumen de uso de dos semanas",
     "download": "Descargar resumen",

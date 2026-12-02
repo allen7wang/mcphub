@@ -1,8 +1,9 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download } from 'lucide-react';
 import { activityUsageWindow, type ActivityUsageReview } from '../../../src/types/activityUsage.js';
-import { activityUsageReport } from '../utils/activityUsageReport.js';
+import { UsageAssessment } from './UsageAssessment.js';
+import { activityUsageReport, downloadActivityReport } from '../utils/activityUsageReport.js';
 
 export function ActivityUsagePanel({
   review,
@@ -15,6 +16,7 @@ export function ActivityUsagePanel({
 }) {
   const { t, i18n } = useTranslation();
   const heading = useId();
+  const [entry, setEntry] = useState({ endExclusive: '', value: '' });
   const report = activityUsageReport(review, filtered);
   const windowDates = report && activityUsageWindow(new Date(report.endExclusive));
   const format = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
@@ -25,18 +27,6 @@ export function ActivityUsagePanel({
   });
   const range = (start: Date, end: Date) =>
     format.format(start) + ' – ' + format.format(new Date(end.getTime() - 1));
-  const download = () => {
-    if (!report) return;
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }),
-    );
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `activity-review-before-${report.endExclusive}.json`;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-
   return (
     <section aria-labelledby={heading} className="hub-card px-4 py-3 mb-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -44,7 +34,16 @@ export function ActivityUsagePanel({
           {t('usageReview.title')}
         </h2>
         {!loading && report && (
-          <button type="button" className="hub-btn" onClick={download}>
+          <button
+            type="button"
+            className="hub-btn"
+            onClick={() =>
+              downloadActivityReport(
+                report,
+                'activity-review-before-' + report.endExclusive + '.json',
+              )
+            }
+          >
             <Download size={14} aria-hidden="true" />
             {t('usageReview.download')}
           </button>
@@ -86,7 +85,14 @@ export function ActivityUsagePanel({
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-xs text-[var(--hub-ink-3)]">{t('usageReview.clients')}</p>
+          <UsageAssessment
+            key={report.endExclusive}
+            report={report}
+            previousWeek={range(windowDates.start, windowDates.midpoint)}
+            lastWeek={range(windowDates.midpoint, windowDates.end)}
+            clientInput={entry.endExclusive === report.endExclusive ? entry.value : ''}
+            setClientInput={(value) => setEntry({ endExclusive: report.endExclusive, value })}
+          />
         </>
       )}
     </section>

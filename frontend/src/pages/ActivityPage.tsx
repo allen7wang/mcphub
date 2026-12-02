@@ -37,7 +37,6 @@ const ActivityPage: React.FC = () => {
 
   // State
   const [activities, setActivities] = useState<Activity[]>([]);
-  const [stats, setStats] = useState<ActivityStats | null>(null);
   const [filterOptions, setFilterOptions] = useState<ActivityFilterOptions | null>(null);
   const [pagination, setPagination] = useState<PaginationInfo | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -49,6 +48,11 @@ const ActivityPage: React.FC = () => {
 
   // Filter state
   const [appliedFilters, setAppliedFilters] = useState<ActivityFilter>({});
+  const [statsResponse, setStatsResponse] = useState<{
+    data: ActivityStats;
+    filters: ActivityFilter;
+  } | null>(null);
+  const stats = statsResponse?.filters === appliedFilters ? statsResponse.data : null;
   const [searchServer, setSearchServer] = useState('');
   const [searchTool, setSearchTool] = useState('');
   const [searchStatus, setSearchStatus] = useState<string>('');
@@ -63,7 +67,7 @@ const ActivityPage: React.FC = () => {
 
     const fetchData = async () => {
       setIsLoading(true);
-      setStats(null);
+      setStatsResponse(null);
       setError(null);
 
       try {
@@ -84,7 +88,7 @@ const ActivityPage: React.FC = () => {
         }
 
         if (statsRes?.success && statsRes.data) {
-          setStats(statsRes.data);
+          setStatsResponse({ data: statsRes.data, filters: appliedFilters });
         }
 
         if (optionsRes?.success && optionsRes.data) {

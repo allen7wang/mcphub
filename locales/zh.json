@@ -1713,6 +1713,21 @@
     "confirmDelete": "删除资源",
     "deleteWarning": "确定要删除资源 \"{{name}}\" 吗？此操作无法撤销。"
   },
+  "usageAssessment": {
+    "title": "评估网关使用情况",
+    "rule": "本次盘点的目标为每周至少 {{callsPerWeek}} 次已记录调用，两周内合计使用至少 {{clientsInPeriod}} 个不同客户端。",
+    "clients": "使用过的不同客户端数",
+    "hint": "请填写这 14 天内的去重客户端数。活动日志只统计调用和服务器，手填数仅保留在当前页面。",
+    "clearFilters": "清除活动筛选后，即可评估整个网关的使用情况。",
+    "invalid": "请输入可表示的非负整数。",
+    "pending": "待填写",
+    "reached": "已达标",
+    "short": "还差 {{amount}}",
+    "incomplete": "填写客户端数后即可完成评估。",
+    "belowTarget": "至少一项未达标。",
+    "met": "三项均已达标。",
+    "download": "下载评估结果"
+  },
   "usageReview": {
     "title": "两周用量盘点",
     "download": "下载汇总",

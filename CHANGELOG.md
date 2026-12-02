@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.0-local.1 — Gateway usage assessment
+
+- In **Activity → Two-week usage review → Assess gateway usage**, enter the distinct client count you observed during the review. Check each week's recorded calls against 50 and the two-week client count against 3. Each row shows how much is missing from its target.
+- Download a dated assessment with separate recorded and self-reported counts. It is available for complete, unfiltered statistics and a valid client count. The existing activity summary export is still available independently.
+
 ## 1.7.0-local.1 — Group connections on the dashboard
 
 - Open **Dashboard → Group connections** to see how many visible member servers are connected in each group. Filter groups by a member's reported state, then expand a group to inspect its members. Disabled servers are listed separately, and a disconnected server may be idle between on-demand calls.
