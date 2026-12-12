@@ -671,6 +671,16 @@
     "noMatches": "Bu filtreyle eşleşen görünür grup yok."
   },
   "handoffTimeline": {
+    "startDay": "Başlangıç (UTC)",
+    "endDay": "Bitiş (UTC)",
+    "focus": "Aralıkları göster",
+    "up": "Artışlar",
+    "down": "Azalışlar",
+    "gaps": "Yalnızca kesintiler",
+    "reset": "Filtreleri sıfırla",
+    "csv": "Zaman çizelgesini CSV indir",
+    "invalidRange": "Bitiş tarihi başlangıçtan önce olamaz.",
+    "noMatches": "Eşleşen gözlem yok.",
     "title": "Zaman çizelgesi",
     "list": "Rapor listesi",
     "example": "Zaman çizelgesi örneği",

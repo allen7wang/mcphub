@@ -672,6 +672,16 @@
     "noMatches": "Ningún grupo visible coincide con este filtro."
   },
   "handoffTimeline": {
+    "startDay": "Desde (UTC)",
+    "endDay": "Hasta (UTC)",
+    "focus": "Mostrar intervalos",
+    "up": "Aumentos",
+    "down": "Descensos",
+    "gaps": "Solo interrupciones",
+    "reset": "Restablecer filtros",
+    "csv": "Descargar cronología CSV",
+    "invalidRange": "La fecha final no puede ser anterior a la inicial.",
+    "noMatches": "Sin observaciones coincidentes.",
     "title": "Cronología",
     "list": "Lista de informes",
     "example": "Ver ejemplo de cronología",

@@ -331,16 +331,44 @@ try {
   assert.equal(await observations.count(), 3);
   await timelineScope.selectOption('visible-server-list');
   await timeline.getByText('Total changed').waitFor();
-  assert.equal(await timeline.getByRole('button').count(), 0);
+  assert.equal(await timeline.getByRole('button', { name: /^Compare / }).count(), 0);
 
   await reviewButton('View timeline example').click();
   await timeline.getByText('Intervals 4 · largest change 2').waitFor();
   assert.equal(await observations.count(), 7);
-  assert.equal(await timeline.getByRole('button').count(), 4);
+  assert.equal(await timeline.getByRole('button', { name: /^Compare / }).count(), 4);
   await observations.nth(1).getByText('Scope changed').waitFor();
   await observations.nth(4).getByText('Largest change', { exact: true }).waitFor();
   await observations.nth(4).getByText('-2', { exact: true }).waitFor();
   await observations.nth(5).getByText('Total changed').waitFor();
+  if (process.env.HANDOFF_SCREENSHOTS) {
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await timeline.screenshot({
+        animations: 'disabled',
+        path: process.env.HANDOFF_SCREENSHOTS + '-' + width + '.png',
+      });
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+  }
+  const from = timeline.getByLabel('From (UTC)');
+  const through = timeline.getByLabel('Through (UTC)');
+  const csvDownload = timeline.getByRole('button', { name: 'Download timeline CSV' });
+  await from.fill('2026-12-02');
+  await through.fill('2026-12-01');
+  await timeline.getByRole('alert').waitFor();
+  assert.equal(await csvDownload.isDisabled(), true);
+  await from.fill('2026-12-01');
+  await timeline.getByLabel('Show intervals').selectOption('down');
+  assert.equal(await observations.count(), 2);
+  const [csv] = await Promise.all([page.waitForEvent('download'), csvDownload.click()]);
+  const lines = (await readFile(await csv.path(), 'utf8')).trim().split('\n');
+  assert.equal(lines.length, 3);
+  assert.match(lines[1], /,4,-2,,false/);
+  await timeline.getByLabel('Show intervals').selectOption('gaps');
+  assert.equal(await observations.count(), 2);
+  await timeline.getByRole('button', { name: 'Reset filters' }).click();
+  assert.equal(await observations.count(), 7);
   await metric.selectOption('blocked');
   await observations.first().getByText('No manual data').waitFor();
   await timelineScope.selectOption('visible-server-list');
