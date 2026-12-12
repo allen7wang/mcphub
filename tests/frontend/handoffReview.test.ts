@@ -7,6 +7,7 @@ import {
 import {
   parseHandoffEvidence,
   appendHandoffEvidence,
+  appendToComparison,
   compareHandoffEvidence,
   summarizeHandoffs,
   handoffReviewExport,
@@ -46,6 +47,25 @@ describe('safe handoff review', () => {
     expect(raw(output)).not.toMatch(/fixture-private|fixture-other|https?:/);
     expect(parseHandoffEvidence(raw(output))).toBeNull();
   });
+  it('keeps both selected reports across reordered, tied and repeated imports', () => {
+    const first = appendToComparison({ reports: [], left: 0, right: 0 }, [raw(report)])!;
+    const pair = appendToComparison(first, [raw(migration)])!;
+    expect([pair.left, pair.right]).toEqual([0, 1]);
+    const earlier = readinessSnapshot(servers, new Date('2026-11-15T00:00:00Z'));
+    const draft = { ...pair, left: 1, right: 0 };
+    const next = appendToComparison(draft, [raw(earlier), raw(report), raw(migration)])!;
+    expect(next.reports).toHaveLength(3);
+    expect(next.reports[next.left]).toBe(pair.reports[1]);
+    expect(next.reports[next.right]).toBe(pair.reports[0]);
+    expect(appendToComparison(next, [raw(earlier)])).toEqual(next);
+    expect(appendToComparison({ ...next, left: 1 }, [raw(migration)])).toMatchObject({
+      left: 1,
+      right: 1,
+    });
+    expect(appendToComparison(draft, [raw(earlier), '{}'])).toBeNull();
+    expect(draft.reports).toHaveLength(2);
+  });
+
   it('rejects invalid/inconsistent fields without accepting partial batch or duplicate reports', () => {
     const existing = appendHandoffEvidence([], [raw(report)])!;
     const wrong = [

@@ -382,6 +382,30 @@ try {
   console.log(
     'PASS three-report handoff review, manual blocker summary, scope caveat, redaction and invalid import preservation',
   );
+  await reviewInput.setInputFiles([
+    payload('fixture-duplicate.json', report),
+    payload('fixture-older.json', { ...report, exportedAt: '2020-01-01T00:00:00.000Z' }),
+  ]);
+  await reviewCenter
+    .getByText('Reports: 4 · migration 1 · with manual blockers 1 · incomplete checklists 0')
+    .waitFor();
+  assert.equal(await baselineSelect.inputValue(), '3');
+  assert.equal(await currentSelect.inputValue(), '1');
+  assert.equal(await show.inputValue(), 'blocked');
+  await reviewButton('Timeline').click();
+  assert.equal(await timelineScope.inputValue(), 'visible-server-list');
+  assert.equal(await metric.inputValue(), 'disconnected');
+  await reviewButton('Report list').click();
+  const [updated] = await Promise.all([
+    page.waitForEvent('download'),
+    reviewButton('Download redacted review').click(),
+  ]);
+  const saved = JSON.parse(await readFile(await updated.path(), 'utf8'));
+  assert.equal(saved.comparison.baselineReportNumber, 4);
+  assert.equal(saved.comparison.currentReportNumber, 2);
+  assert.equal(saved.reports[3].exportedAt, laterReport.exportedAt);
+  assert.equal(saved.reports[1].exportedAt, report.exportedAt);
+  console.log('PASS inserting earlier reports preserves comparison, filters and download');
   sample[0].status = 'disconnected';
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await migration.getByText('Draft checklist; review is incomplete.').waitFor();
