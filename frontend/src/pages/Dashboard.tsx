@@ -9,7 +9,12 @@ import { useRuntimeSettings } from '@/hooks/useSettingsData';
 import { useCostData } from '@/hooks/useCostData';
 import { formatTokens } from '@/utils/contextCost';
 import { Server } from '@/types';
+import { SampleDiagnostics } from '../components/SampleDiagnostics.js';
 import { GroupConnections } from '../components/GroupConnections.js';
+import { OperatorReadiness } from '../components/OperatorReadiness.js';
+import { MigrationAcceptance } from '../components/MigrationAcceptance.js';
+import { HandoffReview } from '../components/HandoffReview.js';
+import { useAuth } from '@/contexts/AuthContext';
 import { EndpointCopy } from '@/components/ui/EndpointCopy';
 import { ServerStatusDot } from '@/components/ui/StatusDot';
 
@@ -76,6 +81,7 @@ const transportLabel = (t: any, type?: string) => {
 const DashboardPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { auth } = useAuth();
   const {
     allServers,
     error,
@@ -88,7 +94,12 @@ const DashboardPage: React.FC = () => {
   } = useServerData({
     refreshOnMount: true,
   });
-  const { groups, loading: groupsLoading, hasLoadedGroups } = useGroupData({ refreshOnMount: true });
+  const {
+    groups,
+    loading: groupsLoading,
+    hasLoadedGroups,
+    error: groupError,
+  } = useGroupData({ refreshOnMount: true });
   const { installConfig, initialLoading: settingsLoading } = useRuntimeSettings();
   const { serverCosts, loading: costsLoading } = useCostData();
 
@@ -231,12 +242,34 @@ const DashboardPage: React.FC = () => {
         </div>
       )}
 
+      <OperatorReadiness
+        servers={allServers}
+        available={hasCompleteServerList && !error}
+        loading={dashboardBusy}
+      />
+
+      <MigrationAcceptance
+        key={'migration:' + (auth.user?.username ?? 'signed-out')}
+        servers={allServers}
+        groups={groups}
+        available={
+          auth.isAuthenticated && hasCompleteServerList && hasLoadedGroups && !error && !groupError
+        }
+        loading={dashboardBusy || groupsLoading}
+      />
+
+      {auth.isAuthenticated && (
+        <HandoffReview key={'handoff:' + (auth.user?.username ?? 'signed-out')} />
+      )}
+
       <GroupConnections
         groups={groups}
         servers={allServers}
         loading={isLoading || groupsLoading}
         available={hasLoadedGroups && hasCompleteServerList}
       />
+
+      <SampleDiagnostics />
 
       {/* Recent servers */}
       {allServers.length > 0 && !showSkeleton && (

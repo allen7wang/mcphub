@@ -7,6 +7,7 @@ import { useServerData } from '@/hooks/useServerData';
 import AddGroupForm from '@/components/AddGroupForm';
 import EditGroupForm from '@/components/EditGroupForm';
 import GroupCard from '@/components/GroupCard';
+import { PlanningExamples } from '../components/PlanningExamples.js';
 import { GroupMembershipInventory } from '../components/GroupMembershipInventory.js';
 import GroupImportForm from '@/components/GroupImportForm';
 import TemplateExportForm from '@/components/TemplateExportForm';
@@ -89,6 +90,8 @@ const GroupsPage: React.FC = () => {
           </button>
         </div>
       )}
+
+      <PlanningExamples />
 
       <GroupMembershipInventory
         servers={allServers}
