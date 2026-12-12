@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { HandoffEvidence } from '../utils/handoffReview.js';
-import { handoffTimeline, type TimelineOptions } from '../utils/handoffTimeline.js';
+import { handoffTimeline, timelineCsv, type TimelineOptions } from '../utils/handoffTimeline.js';
 import { readinessStates } from '../utils/operatorReadiness.js';
 
 interface Props {
@@ -19,6 +19,24 @@ export function HandoffTimeline({ reports, options, disabled, onChange, onCompar
     t('handoffTimeline.' + key, values);
   const scopes = Array.from(new Set(reports.map((report) => report.scope)));
   const { rows, largest, intervals } = handoffTimeline(reports, options);
+  const invalidRange = !!(options.startDay && options.endDay && options.startDay > options.endDay);
+  const filtered = !!(
+    options.startDay ||
+    options.endDay ||
+    (options.focus && options.focus !== 'all')
+  );
+  const download = () => {
+    if (disabled || invalidRange || !rows.length) return;
+    const file = new Blob([timelineCsv(reports, options)], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'mcphub-timeline.csv';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   return (
     <section aria-label={msg('title')} className="my-3 text-sm">
       <div className="flex flex-wrap items-end gap-3">
@@ -69,6 +87,64 @@ export function HandoffTimeline({ reports, options, disabled, onChange, onCompar
           {largest === null ? msg('none') : msg('summary', { intervals, largest })}
         </p>
       </div>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        {(['startDay', 'endDay'] as const).map((key) => (
+          <label key={key} className="grid min-w-0 gap-1">
+            {msg(key)}
+            <input
+              type="date"
+              className="hub-input max-w-full"
+              value={options[key] ?? ''}
+              disabled={disabled}
+              aria-invalid={invalidRange}
+              onChange={(event) => onChange({ ...options, [key]: event.target.value })}
+            />
+          </label>
+        ))}
+        <label className="grid min-w-0 gap-1">
+          {msg('focus')}
+          <select
+            className="hub-input max-w-full"
+            value={options.focus ?? 'all'}
+            disabled={disabled}
+            onChange={(event) =>
+              onChange({ ...options, focus: event.target.value as TimelineOptions['focus'] })
+            }
+          >
+            <option value="all">{t('common.all')}</option>
+            {(['up', 'down', 'gaps'] as const).map((key) => (
+              <option key={key} value={key}>
+                {msg(key)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {filtered && (
+          <button
+            type="button"
+            className="hub-btn sm"
+            disabled={disabled}
+            onClick={() => onChange({ metric: options.metric, scope: options.scope })}
+          >
+            {msg('reset')}
+          </button>
+        )}
+        <button
+          type="button"
+          className="hub-btn sm"
+          disabled={disabled || invalidRange || !rows.length}
+          onClick={download}
+        >
+          {msg('csv')}
+        </button>
+      </div>
+      {invalidRange ? (
+        <p role="alert" className="mt-2">
+          {msg('invalidRange')}
+        </p>
+      ) : (
+        !rows.length && <p className="hub-sub mt-2">{msg('noMatches')}</p>
+      )}
       <p className="hub-sub my-2">{msg('hint')}</p>
       <ol className="divide-y divide-[var(--hub-line)] overflow-hidden rounded-lg border border-[var(--hub-line)]">
         {rows.map(({ report, index, value, reason, delta, previousIndex }) => {

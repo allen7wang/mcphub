@@ -4,6 +4,9 @@ import { readinessCounts, type ReadinessState } from './operatorReadiness.js';
 import { sampleReview, type SavedReview } from './savedHandoff.js';
 
 export interface TimelineOptions {
+  startDay?: string;
+  endDay?: string;
+  focus?: 'all' | 'up' | 'down' | 'gaps';
   scope: HandoffEvidence['scope'] | 'all';
   metric: ReadinessState | 'blocked' | 'unreviewed';
 }
@@ -29,11 +32,15 @@ function countFor(report: HandoffEvidence, metric: TimelineOptions['metric']) {
 
 export function handoffTimeline(
   reports: readonly HandoffEvidence[],
-  { scope, metric }: TimelineOptions,
+  { scope, metric, startDay, endDay, focus }: TimelineOptions,
 ) {
   const points = reports
     .map((report, index) => ({ report, index, value: countFor(report, metric) }))
     .filter(({ report }) => scope === 'all' || report.scope === scope)
+    .filter(({ report }) => {
+      const day = report.exportedAt.slice(0, 10);
+      return (!startDay || day >= startDay) && (!endDay || day <= endDay);
+    })
     .sort((a, b) => Date.parse(a.report.exportedAt) - Date.parse(b.report.exportedAt));
 
   // An arbitrary order within a tie must not affect either neighbouring interval.
@@ -57,8 +64,45 @@ export function handoffTimeline(
     if (previous.report.total !== report.total) return gap('totalBreak');
     return { ...point, reason: null, delta: value - previous.value, previousIndex: previous.index };
   });
-  const deltas = rows.flatMap((row) => (row.delta === null ? [] : [Math.abs(row.delta)]));
-  return { rows, largest: deltas.length ? Math.max(...deltas) : null, intervals: deltas.length };
+  // Focus is a display filter. Never create a new interval across a hidden row.
+  const shown = rows.filter((row) => {
+    if (focus === 'gaps') return row.delta === null && row.reason !== 'first';
+    if (focus === 'up') return row.delta !== null && row.delta > 0;
+    if (focus === 'down') return row.delta !== null && row.delta < 0;
+    return true;
+  });
+  const deltas = shown.flatMap((row) => (row.delta === null ? [] : [Math.abs(row.delta)]));
+  return {
+    rows: shown,
+    largest: deltas.length ? Math.max(...deltas) : null,
+    intervals: deltas.length,
+  };
+}
+
+// Only validated timestamps, enum values and aggregate counts are exported.
+export function timelineCsv(reports: readonly HandoffEvidence[], options: TimelineOptions) {
+  const { rows } = handoffTimeline(reports, options);
+  const header =
+    'report,utc,scope,metric,total,count,previous_report,delta,gap,business_access_verified';
+  return (
+    [
+      header,
+      ...rows.map(({ report, index, value, previousIndex, delta, reason }) =>
+        [
+          index + 1,
+          report.exportedAt,
+          report.scope,
+          options.metric,
+          report.total,
+          report.total === 0 ? '' : (value ?? ''),
+          previousIndex === null ? '' : previousIndex + 1,
+          delta ?? '',
+          reason ?? '',
+          false,
+        ].join(','),
+      ),
+    ].join('\r\n') + '\r\n'
+  );
 }
 
 // Extend the original three-observation example without changing its saved pair.

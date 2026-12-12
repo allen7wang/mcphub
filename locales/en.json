@@ -672,6 +672,16 @@
     "noMatches": "No visible groups match this filter."
   },
   "handoffTimeline": {
+    "startDay": "From (UTC)",
+    "endDay": "Through (UTC)",
+    "focus": "Show intervals",
+    "up": "Increases",
+    "down": "Decreases",
+    "gaps": "Gaps only",
+    "reset": "Reset filters",
+    "csv": "Download timeline CSV",
+    "invalidRange": "End date must be on or after the start date.",
+    "noMatches": "No matching observations.",
     "title": "Timeline",
     "list": "Report list",
     "example": "View timeline example",

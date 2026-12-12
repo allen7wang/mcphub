@@ -672,6 +672,16 @@
     "noMatches": "Không có nhóm hiển thị nào khớp với bộ lọc."
   },
   "handoffTimeline": {
+    "startDay": "Từ (UTC)",
+    "endDay": "Đến (UTC)",
+    "focus": "Hiện khoảng",
+    "up": "Tăng",
+    "down": "Giảm",
+    "gaps": "Chỉ gián đoạn",
+    "reset": "Đặt lại bộ lọc",
+    "csv": "Tải dòng thời gian CSV",
+    "invalidRange": "Ngày kết thúc không được trước ngày bắt đầu.",
+    "noMatches": "Không có quan sát phù hợp.",
     "title": "Dòng thời gian",
     "list": "Danh sách báo cáo",
     "example": "Xem ví dụ dòng thời gian",

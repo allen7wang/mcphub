@@ -674,6 +674,16 @@
     "noMatches": "没有符合此条件的可见分组。"
   },
   "handoffTimeline": {
+    "startDay": "开始日期（UTC）",
+    "endDay": "结束日期（UTC）",
+    "focus": "查看区间",
+    "up": "仅上升",
+    "down": "仅下降",
+    "gaps": "仅断点",
+    "reset": "清除筛选",
+    "csv": "下载时间线 CSV",
+    "invalidRange": "结束日期不能早于开始日期。",
+    "noMatches": "没有匹配的观测记录。",
     "title": "时间轴",
     "list": "报告列表",
     "example": "查看时间轴示例",

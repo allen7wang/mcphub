@@ -3,6 +3,7 @@ import {
   handoffTimeline,
   manualChanges,
   timelineExample,
+  timelineCsv,
 } from '../../frontend/src/utils/handoffTimeline.js';
 import { handoffReviewExport } from '../../frontend/src/utils/handoffReview.js';
 import { parseSavedReview } from '../../frontend/src/utils/savedHandoff.js';
@@ -97,5 +98,35 @@ describe('handoff timeline', () => {
     expect(
       handoffTimeline([first, second, third], defaultTimeline).rows.map((p) => p.delta),
     ).toEqual([null, 1, 1]);
+  });
+});
+
+describe('timeline review windows', () => {
+  it('includes UTC days, starts a new interval sequence, and rejects reverse windows', () => {
+    const next = { ...first, exportedAt: '2026-12-02T00:00:00.000Z' };
+    const window = { ...defaultTimeline, startDay: '2026-12-02', endDay: '2026-12-02' };
+    expect(handoffTimeline([first, next], window).rows).toMatchObject([
+      { index: 1, reason: 'first' },
+    ]);
+    expect(handoffTimeline(reports, { ...window, endDay: '2026-12-01' }).rows).toEqual([]);
+  });
+  it('filters after pairing and never hides the original comparison index', () => {
+    expect(handoffTimeline(reports, { ...defaultTimeline, focus: 'down' }).rows).toMatchObject([
+      { index: 4, previousIndex: 3, delta: -2 },
+      { index: 6, previousIndex: 5, delta: -1 },
+    ]);
+    expect(handoffTimeline(reports, { ...defaultTimeline, focus: 'up' })).toMatchObject({
+      largest: 1,
+      intervals: 2,
+    });
+    expect(
+      handoffTimeline(reports, { ...defaultTimeline, focus: 'gaps' }).rows.map((row) => row.reason),
+    ).toEqual(['scopeBreak', 'totalBreak']);
+  });
+  it('exports only visible aggregate rows and leaves missing values blank', () => {
+    const csv = timelineCsv(reports, { ...defaultTimeline, metric: 'blocked', focus: 'gaps' });
+    expect(csv).toContain('visible-server-list,blocked,3,,,,unavailable,false');
+    expect(csv).not.toMatch(/https?:|fixture|accepted/);
+    expect(timelineCsv(reports, { ...defaultTimeline, focus: 'down' })).toContain(',4,-2,,false');
   });
 });
