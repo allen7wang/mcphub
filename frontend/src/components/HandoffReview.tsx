@@ -2,7 +2,7 @@ import { useId, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MAX_READINESS_REPORT_BYTES, readinessStates } from '../utils/operatorReadiness.js';
 import {
-  appendHandoffEvidence,
+  appendToComparison,
   compareHandoffEvidence,
   handoffReviewExport,
   summarizeHandoffs,
@@ -155,15 +155,15 @@ export function HandoffReview() {
         setError('invalid');
         return;
       }
-      const next = appendHandoffEvidence(
-        reports,
+      const next = appendToComparison(
+        workspace,
         await Promise.all(files.map((file) => file.text())),
       );
       if (!next) {
         setError('invalid');
         return;
       }
-      setWorkspace({ ...emptyWorkspace, reports: next, right: next.length - 1 });
+      setWorkspace({ ...workspace, ...next });
     } catch {
       setError('invalid');
     } finally {

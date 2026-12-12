@@ -160,6 +160,22 @@ export function appendHandoffEvidence(
   }
   return next.sort((a, b) => Date.parse(a.exportedAt) - Date.parse(b.exportedAt));
 }
+
+// Sorting can move both sides, including in a reverse comparison. The importer
+// retains existing object references even when timestamps tie or files repeat.
+export function appendToComparison(
+  current: { reports: readonly HandoffEvidence[]; left: number; right: number },
+  inputs: readonly string[],
+) {
+  const reports = appendHandoffEvidence(current.reports, inputs);
+  if (!reports) return null;
+  if (current.reports.length < 2) return { reports, left: 0, right: reports.length - 1 };
+  const left = reports.indexOf(current.reports[current.left]);
+  const right = reports.indexOf(current.reports[current.right]);
+  if (left < 0 || right < 0) return null;
+  return { reports, left, right };
+}
+
 export function compareHandoffEvidence(before: HandoffEvidence, now: HandoffEvidence) {
   return {
     scopesMatchByLabelOnly: before.scope === now.scope,
