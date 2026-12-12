@@ -5,9 +5,60 @@ description: 'What MCPHub exposes for health checks, logs, and activity tracking
 
 MCPHub exposes health checks, an optional Prometheus metrics endpoint, logs, and activity tracking. OpenTelemetry exporters and alerting pipelines are not bundled.
 
+## Activity diagnostics examples
+
+In **Dashboard → Activity diagnostics examples**, select a sample server or the full fixed catalog. Failure ranking shows failures over all attempts per operation. Latency distribution computes nearest-rank P50 and P95 over the selected outcome and lists the three slowest observations. Interval history splits the example hour into four 15-minute UTC windows with exclusive ends. Select a window to inspect its records. An empty window has no observations from which to infer health.
+
+## Group planning examples
+
+Open **Groups → Group planning examples** to inspect the built-in fictional catalog. Select a template to compare upfront definition costs, see its definitions across three sample clients, or compare it with a starting template. Direct sums the template’s item estimates. Smart Routing sums the selected meta-tool set and any sample pinned tool. A negative reduction indicates higher upfront cost. Repeat entries count each listing after the first per definition. The comparison uses the server, kind and item name as the definition identity. All controls operate locally on fixed examples.
+
+### Choose templates within a budget
+
+Open **Groups → Group planning examples → Template fit**. The sample catalog is fixed. Choices stay in page memory and reset when you leave Groups.
+
+1. Select sample clients. The requirements are the union of their listings, matching server, kind and name together.
+2. Enter a nonnegative integer budget. Blank means unlimited and zero means no budget. The seven combinations are ordered by most requirements covered, then lowest cost, then fewest templates. A fit requires complete coverage at or below the limit.
+3. Select a combination to inspect each definition, which clients need it and which templates provide it. Missing items add no tokens. Extras count toward the budget. If full coverage exceeds the limit, check the minimum shortfall.
+4. **Sum each group** is the default. With all clients selected, Reference and Editorial total 2030 tokens. Enter 1550 and switch to **Count once (hypothetical)** to see the effect of the repeated Atlas/tool/find definition. The example never changes groups, connects clients or measures real savings.
+
 ## Group connections on the dashboard
 
 Filter **Dashboard → Group connections** by a member state to find the visible groups containing that state. Expand a group to see each visible member and its latest reported state. Disabled members count separately from disconnected members. On-demand servers can be disconnected while idle. If either list is incomplete, the overview shows its availability status.
+
+## Operator readiness report
+
+Use **Dashboard → Operator readiness** after configuring or migrating a hub. The status filter shows each visible server and separates disabled, OAuth-required, connecting, disconnected, on-demand idle, unknown, and connected servers by whether a tool list was reported. A connection or listed tool does not establish that an actual business query or authorization succeeded.
+
+**Download aggregate report** exports a versioned JSON snapshot of the last displayed states for visible servers only, with an export timestamp. The report contains categorical counts, not server names, endpoints, identities, credentials, tool definitions or logs. Review the counts before sharing. Incomplete or failed server-list loading blocks export; no settings or credentials are changed.
+
+Import a previously saved report to compare counts by state against the complete current visible list. This validates the exact exported schema, only accepts files up to 16 KiB, and keeps the baseline in component memory without sending or saving it. A total-count change is flagged as a possible scope change; even equal totals may represent different servers. It is not a per-server or business-access acceptance test. Clear the baseline when finished.
+
+## Migration acceptance workspace
+
+Select a batch from the complete visible server list or a visible group. Prepare recovery separately, acknowledge it, and capture the before-state. Compare displayed connection/tool-enumeration states after migration, explicitly review the current observations, then record human outcomes per service after separate authorized verification. No tool calls or configuration changes occur. Changed visible membership invalidates the batch; changed displayed states invalidate affected manual outcomes. Download the JSON handoff package with aggregate before/after and human checklist counts, without names, group identifiers, config or credentials. It always records `businessAccessVerified: false`: human-entered checklist items are not verified by MCPHub. Nothing is saved on the server or in browser persistent storage; export before leaving the dashboard.
+
+## Redacted handoff review
+
+Open the review center and import up to 12 native aggregate readiness or migration acceptance reports (16 KiB each). The strict local importer rejects unknown fields, inconsistent aggregate totals and unsupported versions without reflecting raw filenames or content. Compare any two observations by state, review human checklist/blocked counts for each migration, and export an independent anonymized review report (not an executable work package). Equal scope labels or counts do not identify the same services; reported human review is not real access verification. Reports exist only in component memory and duplicate content is de-duplicated; clearing or leaving the dashboard discards the workspace. No files are uploaded or persisted.
+
+### Reopen a downloaded review
+
+On the dashboard, choose **Open saved review** for one v1 JSON file from **Download redacted review** (up to 64 KiB). Choose **View example** to try a fixed synthetic review. The reader recomputes summaries and differences and rejects inconsistent files. These checks cannot establish who produced the file.
+
+1. Check the saved baseline and current report numbers. Change either selection to explore another pair, then choose **Restore saved comparison**.
+2. Under **Show reports**, choose **Manual blockers** or **Incomplete checklists**. A migration can appear in both lists. Expand manual details to see missing confirmations. Filtering keeps the original numbering, totals, comparison options and full draft download.
+3. Choose **Back to my reports** to restore the prior reports, filter and comparison. Adding, clearing and exporting reports are unavailable in the read-only view. Reloading or leaving the dashboard clears both views.
+
+### Locate changes on the timeline
+
+Choose **Dashboard → Redacted handoff review → View timeline example** or select **Timeline** with reports already open.
+
+1. Pick a **Metric** and **Report scope**. Inspect nine readiness states, manual blockers or unreviewed counts by export time. Each row retains its original number and shows the count and total. Bars show the share of the total. Report list filters leave the timeline intact.
+2. Find the **Largest change**. The timeline ranks absolute differences in counts between consecutive reports in the selected scope, keeping the sign and highlighting all nonzero ties. A change of scope or total, a tied timestamp, an empty sample or missing manual data interrupts comparison.
+3. In the example, choose **Compare 4 → 5** to inspect the drop from two disconnected observations to zero. Two migration reports also show differences for all four manual outcomes. **Restore saved comparison** returns to the pair recorded in the review.
+
+Export time cannot establish when a failure occurred or whether an issue was resolved. A draft download retains all reports and the selected pair in v1 format. Timeline view settings remain in page memory.
 
 ## Health endpoint
 
